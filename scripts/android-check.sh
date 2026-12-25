@@ -54,14 +54,29 @@ ready() {
 adb root > /dev/null; sleep 3; adb wait-for-device
 adb shell settings put global auto_time 0
 adb shell settings put global hide_error_dialogs 1
+# 11 in the morning in Amman: between two prayers on any day of the year, so
+# nothing is due and no silence is on while the screens are looked at.
+clock $(($(date -u -d "$(date -u +%F) 08:00" +%s) * 1000))
 adb install -r "$apk" || exit 1
 adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
 adb shell cmd notification allow_dnd "$pkg"
 
 files="/data/user_de/0/$pkg/files"
 shot() { adb exec-out screencap -p > "$out/$1.png"; }
+# The emulator's own apps can hang while it is busy, and the message about it
+# would take the taps. This app hanging is a failure, and stays one.
+unblock() {
+  local stuck
+  stuck="$(adb shell dumpsys window windows | grep -oE 'Application Not Responding: [A-Za-z0-9_.]+' | head -1)"
+  stuck="${stuck##* }"
+  [ -z "$stuck" ] && return
+  if [ "$stuck" = "$pkg" ]; then miss "the app answers"; return; fi
+  echo "note  $stuck hangs; stopping it"
+  adb shell am force-stop "$stuck"
+  sleep 2
+}
 # Taps a place given in parts of the screen, from its top left.
-tap() { adb shell input tap $((wide * $1 / 1000)) $((tall * $2 / 1000)); sleep "${3:-1}"; }
+tap() { unblock; adb shell input tap $((wide * $1 / 1000)) $((tall * $2 / 1000)); sleep "${3:-1}"; }
 size="$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1)"
 wide="${size%x*}"; tall="${size#*x}"
 
@@ -71,9 +86,10 @@ adb shell am start -W -n "$pkg/.MainActivity" > "$out/start.txt"
 says 'next prayer: [0-9]+' 30 "opening the app sets the next prayer's alarm"
 says 'the screens are open' 30 "the screens open"
 sleep 5
-shot 1-first
+unblock
 adb shell cat "$files/settings.json" > /dev/null 2>&1 \
   && miss "nothing is chosen for the person" || pass "nothing is chosen for the person"
+shot 1-first
 tap 500 500 3
 adb shell cat "$files/settings.json" | grep -q '"city"' \
   && pass "a city can be chosen" || miss "a city can be chosen"
