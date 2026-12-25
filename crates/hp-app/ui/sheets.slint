@@ -74,6 +74,7 @@ export component SettingsSheet inherits Sheet {
     }
     Gap { }
     Caption { text: App.phone ? "المس الصلاة لتغيير طريقة التنبيه. الصوت يتبع مستوى صوت المنبه في هاتفك." : "المس الصلاة لتغيير طريقة التنبيه. الأذان على الحاسوب يعمل ما دام البرنامج مفتوحًا."; }
+    if !App.adhan-own: Caption { text: "أذان التطبيق: تسجيل Andrewler من ويكيميديا كومنز، برخصة CC BY-SA 4.0."; }
     if App.adhan-own: Link { label: "العودة إلى الصوت الأصلي"; clicked => { App.change("adhan-none", 0, 0); } }
 
     if App.phone: Head { text: "الصمت وقت الصلاة"; }

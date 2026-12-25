@@ -30,7 +30,7 @@ An offline prayer app in Rust for Android and Windows. Arabic only, right to lef
 
 **Adhan.** An alarm-clock alarm for each prayer, set again after a restart, a time change, a time-zone change or an update. Per prayer: adhan, short sound, notice only, or off. On Windows it sounds only while the app is running.
 
-The app carries no recording. The person can choose their own file, which is copied into the app; until then a soft tone made for this app sounds. The app's own copy also sounds before the phone is first unlocked.
+The app comes with one recording of the adhan and its dua, freely licensed and credited in the settings and the README. It has no "الصلاة خير من النوم", so Fajr sounds like the others. The person can choose their own file, which is copied into the app. The short sound is a soft tone made for this app. The app's own copy also sounds before the phone is first unlocked.
 
 **Adhkar.** The adhkar app itself, rebuilt: the same text, order and counts, a tap to count, a swipe to pass, taking back, the closing page, the whole panel and the month's record. Someone in the middle is only told that a new prayer has come.
 

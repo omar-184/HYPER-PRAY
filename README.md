@@ -12,8 +12,11 @@ Java layer for what only Android can do. What it does and how it is built is in
 - `scripts/android-check.sh APK` checks the screens, the adhan and silence on an
   emulator; `scripts/windows-check.ps1 EXE` opens the Windows app.
 
-**Sound.** The app carries no adhan recording: until the person chooses their
-own file in the settings, a soft tone made for this app sounds instead.
+**Sound.** The adhan, followed by its dua, is
+[Azan.ogg](https://commons.wikimedia.org/wiki/File:Azan.ogg) by Andrewler, under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/); its loudness was
+evened out and it was made mono, and `adhan.ogg` stays under that licence. The
+person can choose their own file instead. The soft tone was made for this app.
 
 **Fonts.** Vazirmatn and Scheherazade New, unchanged, under the SIL Open Font
 License; the licences are beside them in `crates/hp-app/ui/fonts`.

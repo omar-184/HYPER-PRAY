@@ -94,7 +94,7 @@ impl Host for Computer {
         if matches!(event.call, Call::Adhan | Call::Tone) {
             let _ = self.sound.send(Sound::Play {
                 own,
-                again: event.call == Call::Adhan,
+                adhan: event.call == Call::Adhan,
             });
         }
         #[cfg(not(windows))]
@@ -133,9 +133,15 @@ impl Host for Computer {
     }
 }
 
+/// The adhan and the tone that come with the app.
+#[cfg(windows)]
+static AZAN: &[u8] = include_bytes!("../../../android/app/src/main/res/raw/adhan.ogg");
+#[cfg(windows)]
+static TONE: &[u8] = include_bytes!("../../../android/app/src/main/res/raw/tone.wav");
+
 #[cfg(windows)]
 enum Sound {
-    Play { own: Option<PathBuf>, again: bool },
+    Play { own: Option<PathBuf>, adhan: bool },
     Stop,
 }
 
@@ -143,19 +149,17 @@ enum Sound {
 /// something to play, and is looked up each time: it may have changed.
 #[cfg(windows)]
 fn player() -> std::sync::mpsc::Sender<Sound> {
-    use rodio::{Decoder, OutputStreamBuilder, Sink, Source};
+    use rodio::{Decoder, OutputStreamBuilder, Sink};
     use std::io::Cursor;
     use std::sync::mpsc::RecvTimeoutError;
 
-    /// The app's own tone.
-    static TONE: &[u8] = include_bytes!("../../../android/app/src/main/res/raw/tone.wav");
     let (send, hear) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         let mut playing: Option<(rodio::OutputStream, Sink)> = None;
         loop {
             match hear.recv_timeout(Duration::from_millis(500)) {
                 Ok(Sound::Stop) => playing = None,
-                Ok(Sound::Play { own, again }) => {
+                Ok(Sound::Play { own, adhan }) => {
                     playing = None;
                     let Ok(stream) = OutputStreamBuilder::open_default_stream() else {
                         continue;
@@ -166,15 +170,10 @@ fn player() -> std::sync::mpsc::Sender<Sound> {
                         .and_then(|f| Decoder::try_from(f).ok());
                     if let Some(own) = own {
                         sink.append(own);
-                    } else if let Ok(tone) = Decoder::try_from(Cursor::new(TONE)) {
-                        if again {
-                            sink.append(
-                                tone.repeat_infinite()
-                                    .take_duration(Duration::from_secs(26)),
-                            );
-                        } else {
-                            sink.append(tone);
-                        }
+                    } else if let Ok(sound) =
+                        Decoder::try_from(Cursor::new(if adhan { AZAN } else { TONE }))
+                    {
+                        sink.append(sound);
                     }
                     playing = Some((stream, sink));
                 }
@@ -193,6 +192,19 @@ fn player() -> std::sync::mpsc::Sender<Sound> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn the_sounds_that_come_with_the_app_can_be_played() {
+        use rodio::{Decoder, Source};
+        let seconds = |sound: &'static [u8]| {
+            let sound = Decoder::try_from(std::io::Cursor::new(sound)).unwrap();
+            let rate = sound.sample_rate() as usize * usize::from(sound.channels());
+            sound.count() / rate
+        };
+        assert_eq!(seconds(AZAN), 183);
+        assert!(seconds(TONE) > 0);
+    }
 
     #[test]
     fn a_time_is_announced_once_and_not_after_a_long_sleep() {

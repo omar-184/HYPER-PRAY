@@ -107,19 +107,23 @@ public final class AdhanService extends Service {
     private void play() {
         boolean adhan = event.optString("call").equals("adhan");
         File own = new File(Core.early(this).getFilesDir(), OWN);
-        if (adhan && own.exists() && begin(Uri.fromFile(own), false)) {
+        if (adhan && ((own.exists() && begin(Uri.fromFile(own), false))
+                || begin(raw(R.raw.adhan), false))) {
             handler.postDelayed(() -> finish(true), LONGEST);
             return;
         }
         // The app's own tone needs nothing from the phone, so that a time is
         // never passed over in silence.
-        Uri tone = Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.tone);
-        if (begin(tone, adhan)) {
+        if (begin(raw(R.raw.tone), adhan)) {
             handler.postDelayed(() -> finish(true), TONE);
         } else {
             Log.w(Core.TAG, "nothing to play");
             finish(true);
         }
+    }
+
+    private Uri raw(int sound) {
+        return Uri.parse("android.resource://" + getPackageName() + "/" + sound);
     }
 
     private boolean begin(Uri sound, boolean again) {
@@ -173,7 +177,8 @@ public final class AdhanService extends Service {
             // The notice stays: they stopped the sound, and know the time.
             flip = Flip.watch(this, () -> finish(true));
         }
-        Log.i(Core.TAG, "playing " + event.optString("call"));
+        Log.i(Core.TAG, "playing " + event.optString("call") + ", "
+                + next.getDuration() / 1000 + " s");
         return true;
     }
 

@@ -175,7 +175,7 @@ impl Screens {
             a.set_adjusted(set.adjust != [0; 5]);
             a.set_buzz(set.buzz);
             a.set_adhan_own(set.adhan.is_some());
-            a.set_adhan(set.adhan.as_deref().unwrap_or("نغمة هادئة").into());
+            a.set_adhan(set.adhan.as_deref().unwrap_or("أذان التطبيق").into());
             a.set_quiet_on(set.quiet_on);
             a.set_quiet_vibrate(set.quiet_vibrate);
             a.set_quiet_start(from_adhan(set.quiet[0].start).into());

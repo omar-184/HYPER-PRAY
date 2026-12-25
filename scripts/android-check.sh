@@ -155,7 +155,7 @@ clock $((prayer - 40000))
 adb shell input keyevent KEYCODE_SLEEP
 adb shell dumpsys battery unplug
 says 'due: prayer adhan, [0-9]{1,4} ms late' 70 "the adhan is less than 10 s late"
-says 'playing adhan' 10 "the adhan sounds"
+says 'playing adhan, 183 s' 10 "the whole adhan sounds"
 says 'silent: 2 to 0' 10 "silence begins"
 sleep 2
 is "$(ringer)" 0 "the phone is silent"
