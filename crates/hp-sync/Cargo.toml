@@ -1,0 +1,24 @@
+[package]
+name = "hp-sync"
+description = "HYPER-PRAY: brings the adhkar marks of two paired devices together over the local network."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+getrandom = "0.3"
+hp-core = { path = "../hp-core" }
+if-addrs = "0.13"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+snow = "0.10"
+spake2 = "0.4"
+
+[dev-dependencies]
+jiff = { version = "0.2", default-features = false, features = ["std"] }
+
+[lints]
+workspace = true

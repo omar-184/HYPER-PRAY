@@ -5,6 +5,7 @@ pub mod api;
 pub mod cities;
 pub mod hijri;
 pub mod home;
+pub mod marks;
 pub mod plan;
 pub mod qibla;
 pub mod settings;

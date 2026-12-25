@@ -6,7 +6,8 @@ Java layer for what only Android can do. What it does and how it is built is in
 [docs/SPEC.md](docs/SPEC.md).
 
 **State:** the core and Android's alarms, silence, compass and widgets are
-there, behind a plain trial screen. The real screens, the adhkar, syncing and
+there, behind a plain trial screen, and so is the engine that syncs marks. The
+real screens, the adhkar and
 Windows come next.
 
 - `cargo test` checks the core.
