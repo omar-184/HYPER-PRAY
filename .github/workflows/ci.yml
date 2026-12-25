@@ -157,6 +157,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           notes="docs/releases/$GITHUB_REF_NAME.md"
+          title="HYPER-PRAY ${GITHUB_REF_NAME#v}"
+          # Started on GitHub's page, the release is there and has no files
+          # yet; until it has, apps find nothing new in it.
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" out/* --clobber
+            gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file "$notes" --draft=false --latest
+            exit 0
+          fi
           # Whole or not at all: apps ask for the latest one at any moment.
-          gh release create "$GITHUB_REF_NAME" out/* --draft --title "HYPER-PRAY ${GITHUB_REF_NAME#v}" --notes-file "$notes"
+          gh release create "$GITHUB_REF_NAME" out/* --draft --title "$title" --notes-file "$notes"
           gh release edit "$GITHUB_REF_NAME" --draft=false --latest
