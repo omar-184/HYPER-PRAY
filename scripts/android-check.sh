@@ -102,6 +102,11 @@ adb shell dumpsys notification --noredact | grep -A25 'NotificationRecord.*app.h
   | grep -q 'channel=bar.*ONGOING\|flags=.*ONGOING' && pass "it stays there" || miss "it stays there"
 adb shell cmd statusbar expand-notifications; sleep 3
 shot 2-notifications
+tap 915 451 2
+adb shell uiautomator dump /sdcard/shade.xml > /dev/null
+adb shell cat /sdcard/shade.xml | grep -q 'العشاء' && pass "pulled open, it shows the day's times" \
+  || miss "pulled open, it shows the day's times"
+shot 2-notifications-open
 adb shell cmd statusbar collapse; sleep 2
 
 echo "== the adhkar"
