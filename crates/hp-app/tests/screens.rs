@@ -478,3 +478,27 @@ fn a_code_on_the_screen_pairs_two_devices() {
     a.invoke_sync("unpair".into());
     assert!(!a.get_paired());
 }
+
+/// A busy phone may tell of a whole swipe in one move, or only at its end.
+#[test]
+fn a_swipe_told_in_few_steps_still_turns() {
+    for (between, tell_move, to) in [
+        (0, true, 0.9),
+        (150, true, 0.9),
+        (150, false, 0.9),
+        (60, true, 0.5),
+    ] {
+        let t = open("swipe", (390, 844), |_| {});
+        let a = t.app();
+        a.set_adhkar(true);
+        let before = a.get_here().words;
+        a.invoke_finger(0, 0.2, 1.0, 0.026);
+        std::thread::sleep(Duration::from_millis(between));
+        if tell_move {
+            a.invoke_finger(1, to, 1.0, 0.026);
+        }
+        a.invoke_finger(2, to, 1.0, 0.026);
+        t.still();
+        assert_ne!(a.get_here().words, before, "{between} {tell_move} {to}");
+    }
+}

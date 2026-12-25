@@ -107,8 +107,12 @@ sleep 1
 shot 3-adhkar
 adb shell cat "$files/wird.json" | grep -q '"istighfar":3' \
   && pass "taps are counted and kept" || { miss "taps are counted and kept"; adb shell cat "$files/wird.json"; }
+where() { adb shell cat "$files/wird.json" | grep -oE '"at":"[^"]*"' | tr '\n' ' '; }
+at="$(where)"
 adb shell input swipe $((wide / 5)) $((tall / 2)) $((wide * 9 / 10)) $((tall / 2)) 200; sleep 2
 shot 4-turned
+[ -n "$at" ] && [ "$(where)" != "$at" ] \
+  && pass "a swipe turns the page" || { miss "a swipe turns the page"; where; }
 adb shell input keyevent BACK; sleep 1
 shot 5-back
 

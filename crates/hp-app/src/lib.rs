@@ -70,10 +70,14 @@ impl Finger {
         let Some(last) = self.trail.last() else {
             return 0.0;
         };
+        // At least the last two places, however long the phone took between.
+        let before = self.trail.len().saturating_sub(2);
         let first = self
             .trail
             .iter()
-            .find(|t| last.0 - t.0 < Duration::from_millis(90));
+            .enumerate()
+            .find(|(i, t)| *i == before || last.0 - t.0 < Duration::from_millis(90))
+            .map(|(_, t)| t);
         first.map_or(0.0, |f| {
             let time = (last.0 - f.0).as_secs_f32();
             if time > 0.0 {
@@ -891,12 +895,18 @@ impl Screens {
             }
             1 => self.drag(now, x, y, slop),
             _ => {
+                // A busy phone tells of a whole swipe at its end.
+                if kind == 2 {
+                    self.drag(now, x, y, slop);
+                }
                 self.app(|a| a.set_pressed(false));
                 let Some(mut finger) = self.state().finger.take() else {
                     return;
                 };
                 if finger.dragging {
-                    finger.trail.push((now, x));
+                    if kind != 2 {
+                        finger.trail.push((now, x));
+                    }
                     let speed = if kind == 2 { finger.speed() } else { 0.0 };
                     self.let_go(speed, finger.from);
                 } else if kind == 2 && !finger.scrolling {
@@ -926,14 +936,21 @@ impl Screens {
                 finger.scrolling = true;
             } else {
                 finger.dragging = true;
-                finger.x = x;
+                // The page moves from where the drag began, so that nothing
+                // is lost when the first move is already a long one.
+                finger.x += dx.signum() * slop.min(dx.abs());
                 finger.from = offset;
             }
+            let scrolling = finger.scrolling;
             s.glide.timer.stop();
             drop(s);
             self.app(|a| a.set_pressed(false));
-            return;
+            if scrolling {
+                return;
+            }
+            s = self.state();
         }
+        let Some(finger) = &s.finger else { return };
         let mut to = finger.from + x - finger.x;
         // Past the end it gives, less and less.
         let give = |over: f32| over * 0.55 / (1.0 + 0.55 * over.abs());
