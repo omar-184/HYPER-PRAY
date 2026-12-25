@@ -178,10 +178,10 @@ jobs:
           notes="docs/releases/$GITHUB_REF_NAME.md"
           title="HYPER-PRAY ${GITHUB_REF_NAME#v}"
           # Started on GitHub's page, the release is there and has no files
-          # yet; until it has, apps find nothing new in it.
+          # yet. As a pre-release, apps do not see it until this is done.
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" out/* --clobber
-            gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file "$notes" --draft=false --latest
+            gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file "$notes" --draft=false --prerelease=false --latest
             exit 0
           fi
           # Whole or not at all: apps ask for the latest one at any moment.
