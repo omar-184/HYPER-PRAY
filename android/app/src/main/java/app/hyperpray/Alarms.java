@@ -44,6 +44,7 @@ final class Alarms {
             }
             Quiet.refresh(context, plan);
             long quiet = Quiet.nextChange(plan);
+            Log.i(Core.TAG, "next change of silence: " + quiet);
             PendingIntent silence = pending(context, CHANGE, "quiet");
             if (quiet > 0) {
                 exact(alarms, AlarmManager.RTC_WAKEUP, quiet, silence);

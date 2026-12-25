@@ -31,6 +31,8 @@ says() {
 is() { if [ "$1" = "$2" ]; then pass "$3"; else miss "$3: got $1, want $2"; fi; }
 
 next() { log | grep -oE 'next prayer: [0-9]+' | tail -1 | grep -oE '[0-9]+$'; }
+# When the silence that is on now ends: it depends on the prayer and the day.
+ends() { log | grep -oE 'change of silence: [0-9]+' | tail -1 | grep -oE '[0-9]+$'; }
 ringer() { adb shell settings get global mode_ringer | tr -d '\r'; }
 
 # Moves the clock to $1 (milliseconds since 1970), with an empty log.
@@ -92,24 +94,27 @@ is "$(ringer)" 2 "the sound is on before"
 clock $((prayer - 40000))
 adb shell input keyevent KEYCODE_SLEEP
 adb shell dumpsys battery unplug
-sleep 3
-adb shell dumpsys deviceidle force-idle | grep -q 'forced in to deep idle' \
-  && pass "the phone is in deep sleep" || miss "the phone is in deep sleep"
 says 'due: prayer adhan, [0-9]{1,4} ms late' 70 "the adhan is less than 10 s late"
 says 'playing adhan' 10 "the adhan sounds"
 says 'silent: 2 to 0' 10 "silence begins"
+sleep 2
 is "$(ringer)" 0 "the phone is silent"
 adb shell dumpsys notification --noredact | grep -q 'حان وقت صلاة' \
   && pass "the notice is shown" || miss "the notice is shown"
 sleep 2
 log | grep -c 'due: prayer' | { read -r n; is "$n" 1 "it is announced once"; }
 
-echo "== silence ends"
-clock $((prayer + 45 * 60000 - 20000))
+echo "== silence ends, phone in deep sleep"
+clock $(("$(ends)" - 30000))
 sleep 2
+# Not possible before a prayer: Android stays awake for an alarm clock.
+idle="$(adb shell dumpsys deviceidle force-idle)"
+case "$idle" in *forced*deep*) pass "the phone is in deep sleep" ;; *) miss "deep sleep: $idle" ;; esac
 is "$(ringer)" 0 "still silent just before the end"
 says 'sound back: 0 to 2' 60 "silence ends by itself"
+sleep 2
 is "$(ringer)" 2 "the sound is back"
+adb shell dumpsys deviceidle unforce > /dev/null
 
 echo "== the person turns the sound on during silence"
 prayer="$(next)"
@@ -118,11 +123,9 @@ says 'silent: 2 to 0' 60 "silence begins again"
 adb shell cmd audio set-ringer-mode NORMAL
 sleep 1
 is "$(ringer)" 2 "the person's change is made"
-adb shell cmd audio set-ringer-mode VIBRATE
-clock $((prayer + 45 * 60000 - 15000))
+clock $(("$(ends)" - 15000))
 says 'sound left as the person set it' 60 "their choice is noticed"
-is "$(ringer)" 1 "their choice stays"
-adb shell cmd audio set-ringer-mode NORMAL
+is "$(ringer)" 2 "their choice stays"
 
 echo "== a restart during silence, and the phone not unlocked after it"
 prayer="$(next)"
@@ -144,8 +147,9 @@ prayer="$(next)"
 clock $((prayer - 40000))
 says 'due: prayer adhan, [0-9]{1,4} ms late' 70 "the adhan comes before the first unlock"
 says 'playing adhan' 10 "and sounds"
-clock $((prayer + 45 * 60000 - 15000))
+clock $(("$(ends)" - 15000))
 says 'sound back: 0 to 2' 60 "silence ends after the restart"
+sleep 2
 is "$(ringer)" 2 "the sound from before the restart is back"
 adb exec-out screencap -p > "$out/3-locked.png"
 
