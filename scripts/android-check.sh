@@ -103,10 +103,15 @@ adb shell dumpsys notification --noredact | grep -A25 'NotificationRecord.*app.h
 adb shell cmd statusbar expand-notifications; sleep 3
 shot 2-notifications
 tap 915 451 2
-adb shell uiautomator dump /sdcard/shade.xml > /dev/null
-adb shell cat /sdcard/shade.xml | grep -q 'العشاء' && pass "pulled open, it shows the day's times" \
-  || miss "pulled open, it shows the day's times"
 shot 2-notifications-open
+# The countdown never rests, which uiautomator waits for. So by the picture:
+# where the five times are written, the closed one leaves plain ground.
+written() {
+  convert "$out/$1.png" -resize 400x889! -crop 200x40+185+478 +repage -colorspace Gray \
+    -format '%[fx:standard_deviation>0.03]' info:
+}
+is "$(written 2-notifications) $(written 2-notifications-open)" "0 1" \
+  "pulled open, it shows the day's times"
 adb shell cmd statusbar collapse; sleep 2
 
 echo "== the adhkar"
