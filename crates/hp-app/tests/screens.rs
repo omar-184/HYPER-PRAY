@@ -452,3 +452,29 @@ fn the_first_time_it_asks_for_the_city() {
     let (ui, _screens) = hp_app::open(dir, t.hand.clone()).unwrap();
     assert_eq!(ui.global::<App>().get_sheet(), "city");
 }
+
+#[test]
+fn a_code_on_the_screen_pairs_two_devices() {
+    let t = open("pair", (390, 844), |_| {});
+    let a = t.app();
+    assert!(!a.get_paired());
+    a.invoke_sync("invite".into());
+    let code = a.get_code();
+    assert_eq!(code.chars().count(), 9, "{code} {}", a.get_sync_note());
+    // The other device: typed as it is shown, space and ٠١٢ included.
+    let other = t.dir.join("other");
+    std::fs::create_dir_all(&other).unwrap();
+    let day = hp_core::plan::prayers(&t.kept(), FRIDAY).0.day;
+    hp_core::marks::update(&other, |m| m.set(day, 0, true, FRIDAY)).unwrap();
+    let here = [([127, 0, 0, 1], hp_sync::PORT).into()];
+    hp_sync::pair_at(&other, &code, &here).unwrap();
+    t.wait(1100);
+    assert!(a.get_paired());
+    assert_eq!(a.get_code(), "");
+    // Its marks arrive on this screen.
+    hp_sync::sync_at(&other, &here).unwrap();
+    t.wait(1100);
+    assert!(a.get_prayers().row_data(0).unwrap().done);
+    a.invoke_sync("unpair".into());
+    assert!(!a.get_paired());
+}
