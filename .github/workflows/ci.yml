@@ -32,17 +32,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Check that the key is there and is the app's own
         env:
-          ALL: ${{ toJSON(secrets) }}
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          # Names only, never a value.
-          echo "secrets given to this run: $(jq 'keys | map(select(ascii_downcase != "github_token")) | length' <<< "$ALL")"
-          echo "of them for Android: $(jq -r 'keys | map(select(test("android|keystore"; "i"))) | join(", ")' <<< "$ALL")"
-          jq -j '.ANDROID_KEYSTORE_BASE64 // ""' <<< "$ALL" > key.txt
-          export PASSWORD="$(jq -j '.ANDROID_KEYSTORE_PASSWORD // ""' <<< "$ALL")"
-          if [ ! -s key.txt ] || [ -z "$PASSWORD" ]; then
-            echo "::warning::No signing key: this run cannot publish"
-            exit 0
-          fi
+          [ -n "$KEYSTORE" ] || echo "::warning::ANDROID_KEYSTORE_BASE64 is missing: this run cannot publish"
+          [ -n "$PASSWORD" ] || echo "::warning::ANDROID_KEYSTORE_PASSWORD is missing: this run cannot publish"
+          [ -n "$KEYSTORE" ] && [ -n "$PASSWORD" ] || exit 0
+          printf '%s' "$KEYSTORE" > key.txt
           base64 -d key.txt > key.p12 || { echo "::error::ANDROID_KEYSTORE_BASE64 is not whole"; exit 1; }
           print="$(keytool -list -v -keystore key.p12 -storepass:env PASSWORD | sed -n 's/.*SHA256: //p' | head -1 | tr -d ':' | tr 'A-F' 'a-f')"
           [ "$print" = "$(cat android/signer.sha256)" ] || { echo "::error::The password does not open the key, or it is another key"; exit 1; }
