@@ -61,7 +61,10 @@ jobs:
       - uses: actions/checkout@v4
       - run: rustup show active-toolchain || rustup toolchain install
       - run: cargo test -p hp-core -p hp-sync -p hp-app --locked
+      # The C runtime inside the program: nothing else has to be installed.
       - run: cargo build --release -p hp-app --locked
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
       - name: Open it and look
         shell: pwsh
         run: scripts/windows-check.ps1 target/release/hyper-pray.exe
