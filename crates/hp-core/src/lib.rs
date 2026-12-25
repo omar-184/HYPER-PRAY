@@ -1,0 +1,12 @@
+//! What the app knows, with no interface code: prayer times, Hijri dates,
+//! the qibla, and when to call, remind and be silent.
+
+pub mod api;
+pub mod cities;
+pub mod hijri;
+pub mod home;
+pub mod plan;
+pub mod qibla;
+pub mod settings;
+pub mod times;
+pub mod words;

@@ -1,0 +1,173 @@
+//! What is due, and when: the adhan, reminders and silent periods.
+
+use jiff::{Timestamp, ToSpan, civil::Date, civil::Weekday, tz::TimeZone};
+use serde::Serialize;
+
+use crate::cities::{self, City};
+use crate::settings::{Call, Settings};
+use crate::times::{self, Time};
+use crate::words;
+
+const MINUTE: i64 = 60_000;
+
+/// One of the times around now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Moment {
+    /// Which time.
+    pub time: Time,
+    /// The civil day it belongs to.
+    pub day: Date,
+    /// When, in milliseconds since 1970.
+    pub at: i64,
+}
+
+/// The kind of thing that is due.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Kind {
+    /// A prayer's time.
+    Prayer,
+    /// A reminder.
+    Reminder,
+}
+
+/// Something to announce.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Event {
+    /// What it is.
+    pub kind: Kind,
+    /// When.
+    pub at: i64,
+    /// How.
+    pub call: Call,
+    /// What the notice says first.
+    pub title: String,
+    /// And below it.
+    pub text: String,
+}
+
+/// A stretch of silence.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct Silence {
+    /// From.
+    pub from: i64,
+    /// Until.
+    pub until: i64,
+}
+
+/// The city's time zone.
+pub fn zone(city: &City) -> TimeZone {
+    TimeZone::get(&city.zone).unwrap_or(TimeZone::UTC)
+}
+
+/// The civil day it is in the city.
+pub fn today(city: &City, now: i64) -> Date {
+    Timestamp::from_millisecond(now)
+        .unwrap_or(Timestamp::UNIX_EPOCH)
+        .to_zoned(zone(city))
+        .date()
+}
+
+/// Every time from the day before to `days` days after, in order.
+pub fn around(settings: &Settings, now: i64, days: i32) -> Vec<Moment> {
+    let city = cities::find(&settings.city);
+    let today = today(city, now);
+    let mut all: Vec<Moment> = (-1..=days)
+        .flat_map(|n| {
+            let day = today.saturating_add(n.days());
+            let at = times::of_day(city, day, &settings.adjust);
+            Time::ALL
+                .into_iter()
+                .zip(at)
+                .map(move |(time, at)| Moment { time, day, at })
+        })
+        .collect();
+    all.sort_by_key(|m| m.at);
+    all
+}
+
+/// The adhans and reminders after `now`, soonest first, for two days ahead.
+pub fn events(settings: &Settings, now: i64) -> Vec<Event> {
+    let mut due = Vec::new();
+    for m in around(settings, now, 2) {
+        let name = words::name(m.time, m.day);
+        if let Some(p) = m.time.prayer()
+            && settings.calls[p] != Call::Off
+        {
+            due.push(Event {
+                kind: Kind::Prayer,
+                at: m.at,
+                call: settings.calls[p],
+                title: format!("حان وقت صلاة {name}"),
+                text: cities::find(&settings.city).name.clone(),
+            });
+        }
+        let weekday = m.day.weekday().to_monday_zero_offset() as usize;
+        for r in &settings.reminders {
+            if r.on && r.call != Call::Off && r.times[m.time as usize] && r.days[weekday] {
+                due.push(Event {
+                    kind: Kind::Reminder,
+                    at: m.at + i64::from(r.minutes) * MINUTE,
+                    call: r.call,
+                    title: if r.name.trim().is_empty() {
+                        "تذكير".to_owned()
+                    } else {
+                        r.name.clone()
+                    },
+                    text: before_after(r.minutes, name),
+                });
+            }
+        }
+    }
+    due.retain(|e| e.at > now);
+    due.sort_by_key(|e| e.at);
+    due
+}
+
+/// "15 minutes before Asr", with the noun Arabic asks for after each number.
+fn before_after(minutes: i32, name: &str) -> String {
+    let n = minutes.unsigned_abs();
+    let side = if minutes < 0 { "قبل" } else { "بعد" };
+    let count = match n {
+        0 => return format!("وقت {name}"),
+        1 => "دقيقة".to_owned(),
+        2 => "دقيقتان".to_owned(),
+        _ if (3..=10).contains(&(n % 100)) => format!("{n} دقائق"),
+        _ => format!("{n} دقيقة"),
+    };
+    words::digits(&format!("{count} {side} {name}"))
+}
+
+/// The silent periods not over yet, in order, joined where they touch.
+pub fn silences(settings: &Settings, now: i64) -> Vec<Silence> {
+    if !settings.quiet_on {
+        return Vec::new();
+    }
+    let mut found: Vec<Silence> = around(settings, now, 2)
+        .into_iter()
+        .filter_map(|m| {
+            let p = m.time.prayer()?;
+            let friday = m.time == Time::Dhuhr && m.day.weekday() == Weekday::Friday;
+            let q = if friday {
+                settings.quiet_friday
+            } else {
+                settings.quiet[p]
+            };
+            let from = m.at + i64::from(q.start) * MINUTE;
+            q.on.then_some(Silence {
+                from,
+                until: from + i64::from(q.minutes) * MINUTE,
+            })
+        })
+        .collect();
+    found.sort_by_key(|s| s.from);
+    let mut joined: Vec<Silence> = Vec::new();
+    for s in found {
+        match joined.last_mut() {
+            Some(last) if s.from <= last.until => last.until = last.until.max(s.until),
+            _ => joined.push(s),
+        }
+    }
+    joined.retain(|s| s.until > now);
+    joined
+}

@@ -1,0 +1,20 @@
+[package]
+name = "hp-android"
+description = "HYPER-PRAY: the core as an Android library (libhyperpray.so)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "hyperpray"
+crate-type = ["cdylib"]
+
+[dependencies]
+hp-core = { path = "../hp-core" }
+jni = { version = "0.21", default-features = false }
+
+[lints]
+workspace = true

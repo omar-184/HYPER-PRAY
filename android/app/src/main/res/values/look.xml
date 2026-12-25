@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ground">#17233F</color>
+    <color name="text">#FFFFFF</color>
+    <color name="soft">#C9D2E8</color>
+    <color name="accent">#FFD27D</color>
+    <style name="App" parent="android:Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/ground</item>
+    </style>
+</resources>

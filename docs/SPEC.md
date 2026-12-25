@@ -10,7 +10,8 @@ An offline prayer app in Rust for Android and Windows. Arabic only, right to lef
 - Adhan and reminders, qibla compass, home-screen widgets, auto-silent during prayer.
 - The look of the finished adhkar app.
 - The five daily adhkar marks sync between phone and laptop over the home Wi-Fi.
-- Building starts once the adhkar app is finished.
+- The parts that do not need the adhkar app come first: times, alarms, silence,
+  qibla and widgets. Its look, text and marks follow once it is finished.
 
 ## Parts
 
