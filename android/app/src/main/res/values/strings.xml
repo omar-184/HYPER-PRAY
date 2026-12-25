@@ -7,9 +7,4 @@
     <string name="until">بقي على</string>
     <string name="widget_next">الصلاة القادمة</string>
     <string name="widget_day">أوقات اليوم</string>
-    <string name="test">تجربة الأذان</string>
-    <string name="quiet">الوضع الصامت وقت الصلاة</string>
-    <string name="qibla">القبلة %1$d° من الشمال</string>
-    <string name="calibrate">القبلة %1$d° من الشمال. حرّك الهاتف على شكل 8 لضبط البوصلة</string>
-    <string name="no_compass">القبلة %1$d° من الشمال. لا توجد بوصلة في هذا الهاتف</string>
 </resources>

@@ -46,6 +46,16 @@ pub struct Event {
     pub text: String,
 }
 
+/// The prayer whose time it is, and the one after it.
+pub fn prayers(settings: &Settings, now: i64) -> (Moment, Moment) {
+    let all: Vec<Moment> = around(settings, now, 1)
+        .into_iter()
+        .filter(|m| m.time.prayer().is_some())
+        .collect();
+    let next = all.partition_point(|m| m.at <= now).clamp(1, all.len() - 1);
+    (all[next - 1], all[next])
+}
+
 /// A stretch of silence.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 pub struct Silence {

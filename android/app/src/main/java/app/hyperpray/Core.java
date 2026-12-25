@@ -1,7 +1,6 @@
 package app.hyperpray;
 
 import android.content.Context;
-import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -47,17 +46,7 @@ final class Core {
                 .put("ask", "home").put("now", System.currentTimeMillis()));
     }
 
-    static JSONArray cities(Context context) throws JSONException {
-        return send(context, new JSONObject().put("ask", "cities")).getJSONArray("cities");
-    }
-
     static JSONObject settings(Context context) throws JSONException {
         return send(context, new JSONObject().put("ask", "settings"));
-    }
-
-    /** Keeps the settings, and sets every alarm again by them. */
-    static void save(Context context, JSONObject settings) throws JSONException {
-        send(context, new JSONObject().put("ask", "save").put("settings", settings));
-        Alarms.refresh(context);
     }
 }

@@ -50,13 +50,6 @@ final class Widgets {
         }
     }
 
-    /** Both widgets, for showing inside the app. */
-    static RemoteViews[] preview(Context context, JSONObject home) throws JSONException {
-        return new RemoteViews[] {
-            top(context, home, R.layout.widget_next), table(context, home)
-        };
-    }
-
     /** What both widgets have: the prayer, its counter and the date. */
     private static RemoteViews top(Context context, JSONObject home, int layout)
             throws JSONException {

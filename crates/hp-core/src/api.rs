@@ -6,7 +6,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::settings::Settings;
-use crate::{cities, home, plan};
+use crate::{home, plan};
 
 #[derive(Deserialize)]
 #[serde(tag = "ask", rename_all = "lowercase")]
@@ -15,12 +15,8 @@ enum Ask {
     Plan { dir: String, now: i64 },
     /// What to show.
     Home { dir: String, now: i64 },
-    /// Every city to choose from.
-    Cities,
     /// The settings.
     Settings { dir: String },
-    /// Keep these settings.
-    Save { dir: String, settings: Settings },
 }
 
 /// Answers a question. A question that cannot be answered gets
@@ -46,16 +42,6 @@ fn reply(ask: Ask) -> Value {
             })
         }
         Ask::Home { dir, now } => json!(home::at(&Settings::load(Path::new(&dir)), now)),
-        Ask::Cities => json!({
-            "cities": cities::all()
-                .iter()
-                .map(|c| json!({ "id": c.id, "name": c.name }))
-                .collect::<Vec<_>>(),
-        }),
         Ask::Settings { dir } => json!(Settings::load(Path::new(&dir))),
-        Ask::Save { dir, settings } => match settings.tidy().save(Path::new(&dir)) {
-            Ok(()) => json!({ "ok": true }),
-            Err(e) => json!({ "error": e.to_string() }),
-        },
     }
 }

@@ -53,3 +53,74 @@ pub fn hijri(date: HijriDate) -> String {
     let month = MONTHS[usize::from(date.month.clamp(1, 12)) - 1];
     digits(&format!("{} {month} {}", date.day, date.year))
 }
+
+const DAYS: [&str; 7] = [
+    "الاثنين",
+    "الثلاثاء",
+    "الأربعاء",
+    "الخميس",
+    "الجمعة",
+    "السبت",
+    "الأحد",
+];
+
+const YEAR: [&str; 12] = [
+    "يناير",
+    "فبراير",
+    "مارس",
+    "أبريل",
+    "مايو",
+    "يونيو",
+    "يوليو",
+    "أغسطس",
+    "سبتمبر",
+    "أكتوبر",
+    "نوفمبر",
+    "ديسمبر",
+];
+
+/// A month and its year, such as ديسمبر ٢٠٢٦.
+pub fn month(day: Date) -> String {
+    digits(&format!(
+        "{} {}",
+        YEAR[day.month() as usize - 1],
+        day.year()
+    ))
+}
+
+/// A day of the week and the date, such as الجمعة، ٢٥ ديسمبر.
+pub fn day(day: Date) -> String {
+    let weekday = DAYS[day.weekday().to_monday_zero_offset() as usize];
+    digits(&format!(
+        "{weekday}، {} {}",
+        day.day(),
+        YEAR[day.month() as usize - 1]
+    ))
+}
+
+/// A number with the noun's right form: for one, two, a few and many.
+pub fn count(n: i64, one: &str, two: &str, few: &str, many: &str) -> String {
+    match n {
+        1 => one.to_owned(),
+        2 => two.to_owned(),
+        _ if (3..=10).contains(&(n % 100)) => format!("{} {few}", digits(&n.to_string())),
+        _ => format!("{} {many}", digits(&n.to_string())),
+    }
+}
+
+/// A length of time in hours and minutes, rounded up.
+pub fn span(ms: i64) -> String {
+    let all = (ms + 59_999).div_euclid(60_000).max(1);
+    let hours = (all >= 60).then(|| count(all / 60, "ساعة", "ساعتين", "ساعات", "ساعة"));
+    let minutes = (all % 60 > 0).then(|| minutes(all % 60));
+    [hours, minutes]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>()
+        .join(" و")
+}
+
+/// So many minutes.
+pub fn minutes(n: i64) -> String {
+    count(n, "دقيقة", "دقيقتين", "دقائق", "دقيقة")
+}

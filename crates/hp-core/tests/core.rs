@@ -238,15 +238,34 @@ fn android_gets_answers_and_never_a_crash() {
     assert_eq!(a["events"][0]["kind"], "prayer");
     assert_eq!(a["events"][0]["call"], "adhan");
     assert_eq!(a["change"], dhuhr());
-    assert_eq!(
-        ask(r#"{"ask":"cities"}"#)["cities"]
-            .as_array()
-            .unwrap()
-            .len(),
-        188
-    );
     assert!(ask("nonsense")["error"].is_string());
     for now in [i64::MIN, -1, i64::MAX] {
         ask(&format!(r#"{{"ask":"home","dir":"/nowhere","now":{now}}}"#));
     }
+}
+
+#[test]
+fn a_city_is_found_however_it_is_written() {
+    let ids = |q: &str| -> Vec<&str> { cities::search(q).iter().map(|c| &*c.id).collect() };
+    assert_eq!(ids("").len(), 188);
+    for q in ["عمان", "عمّان", "amman", "Amm"] {
+        assert!(ids(q).contains(&"JO.Amman"), "{q}");
+    }
+    assert_eq!(ids("القاهره"), ["EG.Cairo"]);
+    assert_eq!(ids("قاهرة"), ["EG.Cairo"]);
+    assert!(ids("الاردن").len() > 10, "a country brings its cities");
+    assert!(ids("zzz").is_empty());
+    assert!(cities::all().iter().all(|c| c.land().chars().count() > 2));
+}
+
+#[test]
+fn numbers_take_the_right_noun() {
+    use hp_core::words::span;
+    const M: i64 = 60_000;
+    assert_eq!(span(M), "دقيقة");
+    assert_eq!(span(2 * M), "دقيقتين");
+    assert_eq!(span(5 * M), "٥ دقائق");
+    assert_eq!(span(11 * M), "١١ دقيقة");
+    assert_eq!(span(120 * M), "ساعتين");
+    assert_eq!(span(195 * M), "٣ ساعات و١٥ دقيقة");
 }

@@ -1,0 +1,81 @@
+import { Look, Sky } from "look.slint";
+import { App, Page } from "bridge.slint";
+import { Home } from "home.slint";
+import { Adhkar, DayCard, Ruler } from "adhkar.slint";
+import { SettingsSheet, CitySheet, PanelSheet, RecordSheet, BellsSheet, BellSheet, QiblaSheet, SyncSheet } from "sheets.slint";
+export { App, Look }
+
+export component AppWindow inherits Window {
+    title: "صلاة";
+    icon: @image-url("icon.svg");
+    default-font-family: "Vazirmatn";
+    default-font-size: 17px;
+    background: Look.sheet;
+    preferred-width: 420px;
+    preferred-height: 860px;
+    min-width: 320px;
+    min-height: 320px;
+
+    in property <length> top: root.safe-area-insets.top;
+    in property <length> low: root.safe-area-insets.bottom;
+
+    // Where Rust measures words before they are shown.
+    in property <Page> ruler;
+    in property <length> ruler-size;
+    in property <length> ruler-width;
+    in property <string> ruler-word;
+    out property <length> ruler-height: ruled.tall;
+    out property <length> ruler-word-width: word.preferred-width;
+    out property <length> room-width: stage.words-width - 44px;
+    out property <length> room-top: stage.words-y;
+    out property <length> room-tall: stage.height - (stage.sideways ? 0px : stage.gap + 8px) - 20px;
+    out property <length> room-dial: stage.sideways ? 0px : stage.dial-size;
+    out property <length> room-dial-small: stage.sideways ? 0px : stage.dial-small;
+    callback resized;
+    private property <length> shape: root.room-width + root.room-tall * 3;
+    changed shape => { root.resized(); }
+    callback escape;
+
+    Rectangle {
+        visible: false;
+        width: 0px; height: 0px;
+        ruled := Ruler { wide: root.ruler-width; page: root.ruler; size: root.ruler-size; }
+        word := Text { text: root.ruler-word; font-family: Look.words; font-weight: 500; font-size: 100px; }
+    }
+
+    keys := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Escape || e.text == Key.Back) { root.escape(); return accept; }
+            if (App.sheet != "" || App.card || !App.adhkar) { return reject; }
+            if (e.text == " " || e.text == Key.Return) { if (!e.repeat) { App.tap(); } return accept; }
+            if (e.text == Key.LeftArrow) { App.turn(1); return accept; }
+            if (e.text == Key.RightArrow) { App.turn(-1); return accept; }
+            if (e.text == Key.Backspace) { App.undo(); return accept; }
+            reject
+        }
+        Sky { read: App.read; stars: App.stars; }
+        Home {
+            visible: !App.adhkar;
+            safe-top: root.top;
+            safe-bottom: root.low;
+        }
+        stage := Adhkar {
+            visible: App.adhkar;
+            safe-top: root.top;
+            safe-bottom: root.low;
+        }
+        DayCard { shown: App.card; safe-top: root.top; close => { App.card = false; } }
+
+        SettingsSheet { shown: App.sheet == "set" || App.sheet == "city-set" || App.sheet == "sync"; safe-top: root.top; safe-bottom: root.low; close => { App.sheet = ""; } }
+        RecordSheet { shown: App.sheet == "log"; safe-top: root.top; safe-bottom: root.low; close => { App.sheet = ""; } }
+        PanelSheet { shown: App.sheet == "panel"; safe-top: root.top; safe-bottom: root.low; close => { App.sheet = ""; } }
+        BellsSheet { shown: App.sheet == "bells" || App.sheet == "bell"; safe-top: root.top; safe-bottom: root.low; close => { App.sheet = ""; } }
+        QiblaSheet { shown: App.sheet == "qibla"; safe-top: root.top; safe-bottom: root.low; close => { App.sheet = ""; } }
+        CitySheet { shown: App.sheet == "city" || App.sheet == "city-set"; back: App.sheet == "city-set" ? "الإعدادات" : ""; safe-top: root.top; safe-bottom: root.low; go-back => { App.sheet = "set"; } close => { App.sheet = ""; } }
+        BellSheet { shown: App.sheet == "bell"; back: "التذكير"; safe-top: root.top; safe-bottom: root.low; go-back => { App.sheet = "bells"; } close => { App.sheet = ""; } }
+        SyncSheet { shown: App.sheet == "sync"; back: "الإعدادات"; safe-top: root.top; safe-bottom: root.low; go-back => { App.sheet = "set"; } close => { App.sheet = ""; } }
+    }
+    init => { keys.focus(); }
+    property <string> sheet: App.sheet;
+    changed sheet => { keys.focus(); App.bell-problem = ""; App.sheet-changed(self.sheet); }
+}

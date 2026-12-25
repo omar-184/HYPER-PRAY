@@ -77,3 +77,105 @@ pub fn find(id: &str) -> &'static City {
         .or_else(|| CITIES.iter().find(|c| c.id == DEFAULT))
         .unwrap_or(&CITIES[0])
 }
+
+/// Countries by their two-letter codes.
+const LANDS: &[(&str, &str)] = &[
+    ("JO", "الأردن"),
+    ("PS", "فلسطين"),
+    ("SA", "المملكة العربية السعودية"),
+    ("KW", "الكويت"),
+    ("BH", "البحرين"),
+    ("QA", "قطر"),
+    ("AE", "الإمارات العربية المتحدة"),
+    ("OM", "عُمان"),
+    ("YE", "اليمن"),
+    ("IQ", "العراق"),
+    ("SY", "سوريا"),
+    ("LB", "لبنان"),
+    ("EG", "مصر"),
+    ("SD", "السودان"),
+    ("LY", "ليبيا"),
+    ("TN", "تونس"),
+    ("DZ", "الجزائر"),
+    ("MA", "المغرب"),
+    ("MR", "موريتانيا"),
+    ("SO", "الصومال"),
+    ("DJ", "جيبوتي"),
+    ("TR", "تركيا"),
+    ("IR", "إيران"),
+    ("AF", "أفغانستان"),
+    ("PK", "باكستان"),
+    ("IN", "الهند"),
+    ("BD", "بنغلاديش"),
+    ("ID", "إندونيسيا"),
+    ("MY", "ماليزيا"),
+    ("SG", "سنغافورة"),
+    ("UZ", "أوزبكستان"),
+    ("AZ", "أذربيجان"),
+    ("JP", "اليابان"),
+    ("CN", "الصين"),
+    ("GB", "المملكة المتحدة"),
+    ("FR", "فرنسا"),
+    ("DE", "ألمانيا"),
+    ("NL", "هولندا"),
+    ("BE", "بلجيكا"),
+    ("AT", "النمسا"),
+    ("CH", "سويسرا"),
+    ("IT", "إيطاليا"),
+    ("ES", "إسبانيا"),
+    ("SE", "السويد"),
+    ("NO", "النرويج"),
+    ("DK", "الدانمرك"),
+    ("RU", "روسيا"),
+    ("BA", "البوسنة والهرسك"),
+    ("US", "الولايات المتحدة"),
+    ("CA", "كندا"),
+    ("AU", "أستراليا"),
+    ("ZA", "جنوب أفريقيا"),
+    ("KE", "كينيا"),
+    ("NG", "نيجيريا"),
+    ("SN", "السنغال"),
+    ("ET", "إثيوبيا"),
+];
+
+impl City {
+    /// The country's name.
+    pub fn land(&self) -> &str {
+        let code = self.id.split('.').next().unwrap_or_default();
+        LANDS.iter().find(|l| l.0 == code).map_or(code, |l| l.1)
+    }
+}
+
+/// A name as it is compared: without vowel signs, the article and the ways
+/// one letter can be written.
+fn plain(text: &str) -> String {
+    let letters: String = text
+        .to_lowercase()
+        .chars()
+        .filter(|c| !('\u{64b}'..='\u{65f}').contains(c))
+        .map(|c| match c {
+            'أ' | 'إ' | 'آ' | 'ٱ' => 'ا',
+            'ؤ' => 'و',
+            'ئ' | 'ى' => 'ي',
+            'ة' => 'ه',
+            'a'..='z' | '\u{621}'..='\u{64a}' => c,
+            _ => ' ',
+        })
+        .collect();
+    letters
+        .split_whitespace()
+        .map(|w| w.strip_prefix("ال").filter(|w| !w.is_empty()).unwrap_or(w))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// The cities one of whose names, or whose country, has a word that begins
+/// like this. Every city when nothing is asked for.
+pub fn search(text: &str) -> Vec<&'static City> {
+    let want = format!(" {}", plain(text));
+    let fits = |name: &str| format!(" {}", plain(name)).contains(&want);
+    CITIES
+        .iter()
+        .filter(|c| fits(&c.name) || fits(&c.id[3..]) || fits(c.land()))
+        .collect()
+}

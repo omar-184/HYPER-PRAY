@@ -74,6 +74,19 @@ impl Default for Quiet {
     }
 }
 
+/// The colours of the screens.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Look {
+    /// The sky at the prayer's time.
+    #[default]
+    Sky,
+    /// A plain page.
+    Paper,
+    /// The mosque panel's colours.
+    Panel,
+}
+
 /// Everything the person can change.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -86,7 +99,8 @@ pub struct Settings {
     pub hijri: i32,
     /// How each prayer is announced.
     pub calls: [Call; 5],
-    /// The person's own adhan recording.
+    /// The name of the person's own adhan recording. The app keeps a copy of
+    /// it beside the settings, as [`ADHAN`].
     pub adhan: Option<String>,
     /// Reminders.
     pub reminders: Vec<Reminder>,
@@ -98,6 +112,12 @@ pub struct Settings {
     pub quiet: [Quiet; 5],
     /// The Friday prayer's.
     pub quiet_friday: Quiet,
+    /// The colours of the screens.
+    pub look: Look,
+    /// A short vibration with every count.
+    pub buzz: bool,
+    /// How the adhkar are counted has been shown.
+    pub shown: bool,
 }
 
 impl Default for Settings {
@@ -116,9 +136,15 @@ impl Default for Settings {
                 minutes: 90,
                 ..Quiet::default()
             },
+            look: Look::Sky,
+            buzz: true,
+            shown: false,
         }
     }
 }
+
+/// The file that holds the person's own adhan recording.
+pub const ADHAN: &str = "adhan.sound";
 
 fn file(dir: &Path) -> PathBuf {
     dir.join("settings.json")
@@ -139,6 +165,11 @@ impl Settings {
             q.minutes = q.minutes.clamp(5, 180);
         }
         self
+    }
+
+    /// Whether anything was ever chosen here.
+    pub fn kept(dir: &Path) -> bool {
+        file(dir).exists()
     }
 
     /// Reads the settings kept in `dir`. A file that cannot be understood is

@@ -20,7 +20,7 @@ An offline prayer app in Rust for Android and Windows. Arabic only, right to lef
 | `hp-core` | Times, Hijri dates, qibla angle, reminders, silent periods, adhkar text and marks. No interface code |
 | `hp-sync` | Pairing and syncing marks |
 | `hp-app` | The Slint screens, shared by both systems |
-| `android/` | A thin Kotlin layer for what only Android can do: alarms, adhan playback, widgets, compass, silent mode. It asks `hp-core` for every time and date |
+| `android/` | A thin Java layer for what only Android can do: alarms, adhan playback, widgets, compass, silent mode. It asks `hp-core` for every time and date |
 
 ## Behaviour
 
@@ -29,6 +29,14 @@ An offline prayer app in Rust for Android and Windows. Arabic only, right to lef
 **Home.** The current prayer's sky, the next prayer and its counter. For 30 minutes after a prayer it counts up from the adhan and offers that prayer's adhkar; then it counts down.
 
 **Adhan.** An alarm-clock alarm for each prayer, set again after a restart, a time change, a time-zone change or an update. Per prayer: adhan, short sound, notice only, or off. On Windows it sounds only while the app is running.
+
+The app carries no recording. The person can choose their own file, which is copied into the app; until then a soft tone made for this app sounds. The app's own copy also sounds before the phone is first unlocked.
+
+**Adhkar.** The adhkar app itself, rebuilt: the same text, order and counts, a tap to count, a swipe to pass, taking back, the closing page, the whole panel and the month's record. Someone in the middle is only told that a new prayer has come.
+
+**Looks.** The sky of the prayer, a white page, or the panel's colours; the last two follow the system's light or dark setting.
+
+**First start.** It asks for the city, since the times are only right for the right city.
 
 **Reminders.** Any number, before or after chosen prayers, on chosen weekdays, including iqama.
 
@@ -46,7 +54,7 @@ An offline prayer app in Rust for Android and Windows. Arabic only, right to lef
 
 - No accounts, telemetry or ads. Nothing leaves the home network.
 - No code, recordings, pictures, fonts or data taken from other prayer apps. Every sound and font needs a licence that allows sharing, listed in the repository.
-- Quran and adhkar text comes from the adhkar app unchanged, and a test compares it letter by letter.
+- Quran and adhkar text comes from the adhkar app unchanged, and a test holds it to that text's checksum, taken when it was compared letter by letter.
 
 ## Done means
 
@@ -54,4 +62,5 @@ An offline prayer app in Rust for Android and Windows. Arabic only, right to lef
 2. An alarm fires on an Android emulator with the screen locked, and again after a restart.
 3. Silent mode ends on time and restores the earlier mode, also after a restart.
 4. Marks made on two devices while apart are all there after they meet.
-5. Every screen reads right to left with nothing cut off at 360 px wide.
+5. Counting to the last dhikr marks the prayer; taps and swipes reach the app on an Android emulator.
+6. Every screen reads right to left with nothing cut off at 360 px wide.

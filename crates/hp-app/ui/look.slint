@@ -1,0 +1,118 @@
+import "fonts/Vazirmatn.ttf";
+import "fonts/ScheherazadeNew-Medium.ttf";
+import { Palette } from "std-widgets.slint";
+
+// The adhkar app's three looks. Each only names colours; the layout is the
+// same for all.
+export global Look {
+    // 0 the sky of the prayer, 1 a white page, 2 the panel's colours
+    in property <int> look;
+    in property <int> prayer;
+    in property <bool> force-dark;
+    in property <bool> force-light;
+    out property <bool> dark: force-dark || (!force-light && Palette.color-scheme == ColorScheme.dark);
+    out property <bool> sky: look == 0;
+    out property <string> words: "Scheherazade New";
+
+    pure function pick(s: color, wl: color, wd: color, pl: color, pd: color) -> color {
+        look == 0 ? s : look == 1 ? (dark ? wd : wl) : (dark ? pd : pl)
+    }
+
+    out property <color> deep: prayer == 0 ? #1c1946 : prayer == 1 ? #0d2f5e : prayer == 2 ? #25304f : prayer == 3 ? #2c1744 : #0c1233;
+    out property <brush> ground: look == 2
+        ? (dark ? @linear-gradient(160deg, #1a1842 0%, #100f2c 58%, #0b0a20 100%) : @linear-gradient(160deg, #ffffff 0%, #f3f4f9 58%, #e6e9f2 100%))
+        : pick(#0e1a4a, #ffffff, #000000, #ffffff, #000000);
+    out property <color> ink: pick(#ffffff, #1c1c1e, #f5f5f7, #22206a, #eceaff);
+    out property <color> soft: pick(#fffffff0, #55555c, #b0b0b8, #4f4d82, #b9b7e0);
+    out property <color> red: pick(#ffffff, #1c1c1e, #f5f5f7, #c4261d, #ff9187);
+    out property <color> green: pick(#ffffffd9, #55555c, #b0b0b8, #0f7340, #72dea6);
+    out property <color> blue: pick(#ffffff, #1c1c1e, #f5f5f7, #2b2a8c, #c6c5ff);
+    out property <color> accent: pick(#ffffff, #4b45d6, #8f8bff, #0f7a45, #72dea6);
+    out property <color> on-accent: pick(#1b1848, #ffffff, #0d0b2e, #ffffff, #07301c);
+    out property <color> dim: pick(#ffffff42, #dcdce3, #37373d, #d3d5e6, #36346a);
+    out property <color> glass: pick(#ffffff24, #f2f2f7e0, #26262ae0, #ffffffe6, #2a2858e6);
+    out property <color> edge: pick(#ffffff38, #0000000d, #ffffff1f, #22206a1a, #ffffff1f);
+    out property <color> touch: pick(#ffffff38, #4b45d61f, #8f8bff30, #22206a17, #c6c5ff26);
+    out property <color> card: pick(deep.with-alpha(0.94), #fffffff7, #1f1f23f7, #fffffff7, #1f1d4af7);
+    out property <color> fill: pick(#ffffff1f, #efeff4, #ffffff17, #eef0f7, #ffffff14);
+    out property <color> chosen: pick(#ffffff33, #e8e7fb, #3a3866, #dff0e7, #24513f);
+    out property <color> sheet: pick(deep, #f2f2f7, #1c1c1e, #eef0f6, #17153a);
+    out property <color> cell: pick(#ffffff14, #ffffff, #2c2c2e, #ffffff, #24224f);
+    out property <color> line: pick(#ffffff1c, #0000001a, #ffffff1f, #22206a1f, #ffffff1c);
+    out property <color> quiet: pick(#d3d0f0, #55555c, #b0b0b8, #4f4d82, #b9b7e0);
+    out property <color> warm: pick(#ffc7a6, #4b45d6, #a5a2ff, #0f7340, #72dea6);
+    // The panel keeps its own colours in every look.
+    out property <color> panel-red: pick(#ff9d93, #c4261d, #ff9187, #c4261d, #ff9187);
+    out property <color> panel-green: pick(#7fe3b0, #0f7340, #72dea6, #0f7340, #72dea6);
+    out property <color> panel-blue: pick(#cfceff, #2b2a8c, #c6c5ff, #2b2a8c, #c6c5ff);
+}
+
+export struct Star {
+    x: float,
+    y: float,
+    size: float,
+    light: float,
+    // Lit while the share read is above this, or below it at dawn.
+    from: float,
+}
+
+// The screws that hold the panel to the mosque's wall.
+export component Pin inherits Rectangle {
+    width: 15px;
+    height: 15px;
+    border-radius: 7.5px;
+    background: @radial-gradient(circle, #ffffff 0%, #d9d9e2 45%, #9c9caa 100%);
+    drop-shadow-blur: 3px;
+    drop-shadow-offset-y: 2px;
+    drop-shadow-color: #0005;
+}
+
+// The screen behind everything: the prayer's sky, which moves on as the
+// adhkar do.
+export component Sky inherits Rectangle {
+    in property <float> read;
+    in property <[Star]> stars;
+    private property <int> p: Look.prayer;
+    background: Look.ground;
+    clip: true;
+
+    if Look.sky: Rectangle {
+        background: p == 0 ? @linear-gradient(180deg, #0a1038 0%, #23265f 42%, #4a3672 74%, #7c4470 100%)
+            : p == 1 ? @linear-gradient(180deg, #0a3f86 0%, #155aa2 50%, #1b65ad 100%)
+            : p == 2 ? @linear-gradient(180deg, #1b4684 0%, #3c538b 48%, #665f7a 78%, #815e50 100%)
+            : p == 3 ? @linear-gradient(180deg, #2a1c66 0%, #6a2f74 40%, #a23a59 72%, #b0472b 100%)
+            : @linear-gradient(180deg, #04081d 0%, #0b1540 52%, #172457 100%);
+        Rectangle {
+            opacity: read;
+            animate opacity { duration: 1400ms; }
+            background: p == 0 ? @linear-gradient(180deg, #1a2a6c 0%, #3f4590 40%, #784a84 72%, #a5504f 100%)
+                : p == 1 ? @linear-gradient(180deg, #2060aa 0%, #1961ab 50%, #1f6ab3 100%)
+                : p == 2 ? @linear-gradient(180deg, #234882 0%, #525a89 44%, #7d5c68 74%, #945a36 100%)
+                : p == 3 ? @linear-gradient(180deg, #120d3c 0%, #38205f 44%, #702c5c 76%, #99402f 100%)
+                : @linear-gradient(180deg, #060b2a 0%, #101d54 52%, #28418a 100%);
+        }
+        for star in stars: Rectangle {
+            x: star.x * parent.width;
+            y: star.y * 112px;
+            width: star.size * 1px;
+            height: self.width;
+            border-radius: self.width / 2;
+            background: white;
+            opacity: (p == 0 ? star.from >= read : p == 3 ? star.from < read * 2 - 1 : star.from < read + 0.06) ? star.light : 0;
+            animate opacity { duration: 1200ms; }
+        }
+    }
+    if Look.look == 1: Rectangle {
+        y: parent.height * 0.6;
+        height: parent.height * 0.4;
+        opacity: 0.25 + 0.75 * read;
+        animate opacity { duration: 1400ms; }
+        background: Look.dark ? @linear-gradient(0deg, #2b2870 0%, #2b287000 100%) : @linear-gradient(0deg, #dedcfb 0%, #dedcfb00 100%);
+    }
+    if Look.look == 2: Rectangle {
+        Pin { x: 12px; y: 10px; }
+        Pin { x: parent.width - 27px; y: 10px; }
+        Pin { x: 12px; y: parent.height - 27px; }
+        Pin { x: parent.width - 27px; y: parent.height - 27px; }
+    }
+}

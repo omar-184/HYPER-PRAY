@@ -1,0 +1,47 @@
+[package]
+name = "hp-app"
+description = "HYPER-PRAY: the screens, shared by Android and Windows."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "hyper-pray"
+path = "src/main.rs"
+
+[dependencies]
+hp-core = { path = "../hp-core" }
+hp-sync = { path = "../hp-sync" }
+jiff = { version = "0.2", default-features = false, features = ["std"] }
+slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+android_logger = { version = "0.15", default-features = false }
+jni = "0.22"
+log = "0.4"
+slint = { version = "1.19", features = ["backend-android-activity-06"] }
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+dirs = "6"
+slint = { version = "1.19", features = ["accessibility", "backend-winit", "renderer-femtovg", "renderer-software"] }
+
+[target.'cfg(windows)'.dependencies]
+rfd = "0.18"
+rodio = { version = "0.21", default-features = false, features = ["playback", "mp3", "wav", "vorbis", "mp4", "symphonia-aac"] }
+
+[dev-dependencies]
+i-slint-backend-testing = { version = "1.19", features = ["renderer-software"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[build-dependencies]
+slint-build = "1.19"
+winresource = { version = "0.1", default-features = false }
+
+[lints]
+workspace = true

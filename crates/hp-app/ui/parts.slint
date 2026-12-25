@@ -1,0 +1,417 @@
+import { Look } from "look.slint";
+
+export component Label inherits Text {
+    color: Look.ink;
+    font-size: 17px;
+    font-weight: 500;
+    vertical-alignment: center;
+    horizontal-alignment: right;
+}
+
+export component Icon inherits Rectangle {
+    in property <string> shape;
+    in property <color> tint: Look.ink;
+    in property <float> weight: 1.9;
+    width: 24px;
+    height: 24px;
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 24;
+        viewbox-height: 24;
+        commands: root.shape;
+        stroke: root.tint;
+        stroke-width: root.weight * (root.width / 24);
+        stroke-line-cap: round;
+        stroke-line-join: round;
+    }
+}
+
+export global Shapes {
+    out property <string> left: "M14.5 5l-7 7 7 7";
+    out property <string> right: "M9.5 5l7 7-7 7";
+    out property <string> undo: "M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13";
+    out property <string> check: "M5 12.5l4.5 4.5L19 7.5";
+    out property <string> calendar: "M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v12a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5zM4 10h16M8.5 3v4M15.5 3v4";
+    out property <string> list: "M4 6h11M4 12h11M4 18h11M20 6h.01M20 12h.01M20 18h.01";
+    out property <string> sliders: "M4 7h9M18 7h2M4 17h2M11 17h9M13 7a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M6 17a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0";
+    out property <string> compass: "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M15.5 8.5l-2 5-5 2 2-5z";
+    out property <string> bell: "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2.2 2.2 0 0 0 4 0";
+    out property <string> plus: "M6 12h12M12 6v12";
+    out property <string> minus: "M6 12h12";
+    out property <string> needle: "M12 2l6 19-6-4-6 4z";
+}
+
+// Anything that can be pressed: it answers under the finger, and with the
+// keyboard.
+export component Press inherits Rectangle {
+    in property <string> label;
+    in property <bool> enabled: true;
+    in property <bool> checked;
+    in property <color> under-finger: Look.touch;
+    callback clicked;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-checked: root.checked;
+    accessible-action-default => { if (root.enabled) { root.clicked(); } }
+    forward-focus: focus;
+    @children
+    Rectangle {
+        border-radius: root.border-radius;
+        background: touch.pressed ? root.under-finger : transparent;
+        border-width: focus.has-focus ? 2px : 0px;
+        border-color: Look.accent;
+        animate background { duration: 120ms; }
+    }
+    focus := FocusScope {
+        focus-on-click: false;
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if (event.text == " " || event.text == Key.Return) { root.clicked(); return accept; }
+            return reject;
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// How much of a prayer's adhkar was read, as a ring.
+export component Ring inherits Rectangle {
+    in property <float> part;
+    in property <bool> done;
+    in property <float> weight: 3.4;
+    private property <float> f: root.done ? 0.9999 : clamp(root.part, 0, 0.9999);
+    width: 20px;
+    height: self.width;
+    Path {
+        width: 100%; height: 100%;
+        viewbox-width: 24; viewbox-height: 24;
+        commands: "M2 12a10 10 0 1 0 20 0a10 10 0 1 0-20 0";
+        stroke: Look.dim;
+        stroke-width: root.weight * root.width / 24;
+    }
+    if root.f > 0.001: Path {
+        width: 100%; height: 100%;
+        viewbox-width: 24; viewbox-height: 24;
+        commands: "M12 2A10 10 0 " + (root.f > 0.5 ? 1 : 0) + " 1 " + (12 + 10 * sin(root.f * 360deg)) + " " + (12 - 10 * cos(root.f * 360deg));
+        stroke: Look.accent;
+        stroke-width: root.weight * root.width / 24;
+        stroke-line-cap: round;
+    }
+    if root.done: Path {
+        width: 100%; height: 100%;
+        viewbox-width: 24; viewbox-height: 24;
+        commands: "M7.8 12.4l2.9 2.9 5.5-6";
+        stroke: Look.accent;
+        stroke-width: root.weight * root.width / 24;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+    }
+}
+
+export component Pill inherits Press {
+    in property <string> text: root.label;
+    in property <bool> strong;
+    height: 46px;
+    min-width: words.preferred-width + 40px;
+    border-radius: 23px;
+    background: root.strong ? Look.accent : Look.glass;
+    border-width: root.strong ? 0px : 1px;
+    border-color: Look.edge;
+    words := Label {
+        width: 100%;
+        height: 100%;
+        text: root.text;
+        horizontal-alignment: center;
+        font-size: 16px;
+        font-weight: 600;
+        color: root.strong ? Look.on-accent : Look.ink;
+    }
+}
+
+export component Tile inherits Press {
+    in property <string> icon;
+    in property <color> ground: Look.fill;
+    height: 66px;
+    border-radius: 18px;
+    background: root.ground;
+    Icon { x: (parent.width - 24px) / 2; y: 10px; shape: root.icon; }
+    Label {
+        y: 36px;
+        width: 100%;
+        height: 24px;
+        text: root.label;
+        horizontal-alignment: center;
+        font-size: 14px;
+        font-weight: 600;
+        overflow: elide;
+    }
+}
+
+// Rows on a sheet.
+export component Cells inherits Rectangle {
+    border-radius: 18px;
+    background: Look.cell;
+    clip: true;
+    VerticalLayout { @children }
+}
+
+export component Cell inherits Rectangle {
+    in property <string> title;
+    in property <string> value;
+    in property <bool> opens;
+    in property <bool> top;
+    callback clicked;
+    height: 54px;
+    if !root.top: Rectangle { x: 0px; y: 0px; width: parent.width - 16px; height: 1px; background: Look.line; }
+    if root.opens: Press {
+        label: root.title + " " + root.value;
+        clicked => { root.clicked(); }
+    }
+    Label { x: root.width / 2 - 16px; width: root.width / 2; height: 100%; text: root.title; }
+    if root.value != "": Label {
+        x: root.opens ? 42px : 16px;
+        width: root.width / 2 - 34px;
+        height: 100%;
+        text: root.value;
+        horizontal-alignment: left;
+        color: Look.quiet;
+        overflow: elide;
+    }
+    if root.opens: Icon { x: 16px; y: 18px; width: 18px; height: 18px; shape: Shapes.left; tint: Look.quiet; }
+    @children
+}
+
+export component Switch inherits Press {
+    in property <bool> on: root.checked;
+    accessible-role: switch;
+    width: 52px;
+    height: 32px;
+    border-radius: 16px;
+    background: root.on ? #34a865 : Look.dim;
+    animate background { duration: 250ms; }
+    Rectangle {
+        x: root.on ? 2px : 22px;
+        y: 2px;
+        width: 28px;
+        height: 28px;
+        border-radius: 14px;
+        background: white;
+        animate x { duration: 250ms; easing: ease-out; }
+    }
+}
+
+export component SwitchCell inherits Cell {
+    in property <bool> on;
+    callback toggled;
+    Switch { x: 16px; y: 11px; label: root.title; checked: root.on; clicked => { root.toggled(); } }
+}
+
+export component Stepper inherits Rectangle {
+    in property <string> label;
+    in property <bool> less: true;
+    in property <bool> more: true;
+    callback by(int);
+    width: 92px;
+    height: 44px;
+    border-radius: 13px;
+    background: Look.fill;
+    clip: true;
+    Press {
+        x: 0px; width: 46px;
+        label: root.label + " −";
+        enabled: root.less;
+        opacity: root.less ? 1 : 0.35;
+        clicked => { root.by(-1); }
+        Icon { x: 13px; y: 12px; width: 20px; height: 20px; shape: Shapes.minus; weight: 2.4; }
+    }
+    Rectangle { x: 46px; width: 1px; background: Look.line; }
+    Press {
+        x: 46px; width: 46px;
+        label: root.label + " +";
+        enabled: root.more;
+        opacity: root.more ? 1 : 0.35;
+        clicked => { root.by(1); }
+        Icon { x: 13px; y: 12px; width: 20px; height: 20px; shape: Shapes.plus; weight: 2.4; }
+    }
+}
+
+export component StepCell inherits Cell {
+    in property <string> shown;
+    in property <string> small;
+    in property <bool> less: true;
+    in property <bool> more: true;
+    callback by(int);
+    Label {
+        x: 114px;
+        width: root.width / 2 - 114px + 40px;
+        y: root.small == "" ? 0px : -9px;
+        height: 100%;
+        text: root.shown;
+        horizontal-alignment: center;
+    }
+    if root.small != "": Label {
+        x: 114px;
+        width: root.width / 2 - 114px + 40px;
+        y: 11px;
+        height: 100%;
+        text: root.small;
+        horizontal-alignment: center;
+        font-size: 13px;
+        font-weight: 600;
+        color: Look.warm;
+    }
+    Stepper { x: 16px; y: 5px; label: root.title; less: root.less; more: root.more; by(n) => { root.by(n); } }
+}
+
+export component Head inherits Label {
+    height: 46px;
+    vertical-alignment: bottom;
+    font-size: 15px;
+    font-weight: 600;
+    color: Look.quiet;
+}
+
+export component Caption inherits Text {
+    color: Look.quiet;
+    font-size: 14px;
+    horizontal-alignment: right;
+    wrap: word-wrap;
+}
+
+export component Link inherits Press {
+    height: 46px;
+    border-radius: 14px;
+    Label { x: 12px; width: parent.width - 24px; height: 100%; text: root.label; color: Look.accent; font-weight: 600; }
+}
+
+export component Chip inherits Press {
+    height: 44px;
+    border-radius: 14px;
+    background: root.checked ? Look.accent : Look.fill;
+    Label {
+        width: 100%; height: 100%;
+        text: root.label;
+        horizontal-alignment: center;
+        font-size: 14px;
+        font-weight: 600;
+        overflow: elide;
+        color: root.checked ? Look.on-accent : Look.ink;
+    }
+}
+
+export component Field inherits Rectangle {
+    in-out property <string> text <=> input.text;
+    in property <string> hint;
+    in property <bool> number;
+    callback edited(string);
+    callback accepted;
+    height: 46px;
+    border-radius: 14px;
+    background: Look.cell;
+    border-width: input.has-focus ? 2px : 0px;
+    border-color: Look.accent;
+    forward-focus: input;
+    if input.text == "": Label { x: 16px; width: parent.width - 32px; height: 100%; text: root.hint; color: Look.quiet; }
+    input := TextInput {
+        x: 16px;
+        width: parent.width - 32px;
+        height: 100%;
+        color: Look.ink;
+        font-size: root.number ? 22px : 17px;
+        vertical-alignment: center;
+        horizontal-alignment: root.number ? center : right;
+        single-line: true;
+        input-type: root.number ? InputType.number : InputType.text;
+        accessible-role: text-input;
+        accessible-label: root.hint;
+        edited => { root.edited(self.text); }
+        accepted => { root.accepted(); }
+    }
+}
+
+// A sheet that rises over the screen, can be pulled down again, and scrolls.
+export component Sheet inherits Rectangle {
+    in property <string> title;
+    in property <bool> shown;
+    in property <string> back;
+    in property <length> safe-top;
+    in property <length> safe-bottom;
+    in property <length> tall: content.preferred-height;
+    in-out property <length> scrolled <=> flick.content-y;
+    callback close;
+    callback go-back;
+    private property <length> pulled;
+    private property <bool> wide: root.width >= 700px;
+    // Kept until it is out of sight, so that it does not vanish in mid-air.
+    private property <length> rest: root.shown ? 0px : body.height + 20px;
+    private property <length> down: root.rest + root.pulled;
+    animate rest { duration: 320ms; easing: ease-out-quint; }
+    visible: root.rest < body.height + 19px;
+
+    Rectangle {
+        background: black;
+        opacity: 0.45 * clamp(1 - root.down / body.height, 0, 1);
+        TouchArea { clicked => { root.close(); } }
+    }
+    body := Rectangle {
+        width: root.wide ? 560px : root.width;
+        height: root.wide ? min(root.height - root.safe-top - 46px, 860px) : root.height - root.safe-top - 26px;
+        x: (root.width - self.width) / 2;
+        y: root.height - self.height - (root.wide ? 20px : 0px) + max(root.down, 0px);
+        border-radius: 26px;
+        background: Look.sheet;
+        clip: true;
+        TouchArea { }
+        if !root.wide: Rectangle { y: parent.height - 26px; height: 26px; background: Look.sheet; }
+        flick := Flickable {
+            y: 62px;
+            width: parent.width;
+            height: parent.height - 62px;
+            content-width: self.width;
+            content-height: max(self.height, content.preferred-height);
+            content := VerticalLayout {
+                width: parent.width;
+                padding-left: 16px;
+                padding-right: 16px;
+                padding-top: 4px;
+                padding-bottom: root.safe-bottom + 36px;
+                alignment: start;
+                @children
+            }
+        }
+        Rectangle {
+            y: 0px;
+            height: 62px;
+            background: Look.sheet;
+            TouchArea {
+                moved => { root.pulled = max(0px, self.mouse-y - self.pressed-y + root.pulled); }
+                pointer-event(e) => {
+                    if (e.kind == PointerEventKind.up || e.kind == PointerEventKind.cancel) {
+                        if (root.pulled > 110px) { root.close(); }
+                        root.pulled = 0px;
+                    }
+                }
+            }
+            Rectangle { y: 7px; width: 38px; height: 5px; border-radius: 3px; background: Look.dim; }
+            Label { y: 14px; height: 46px; width: parent.width; text: root.title; horizontal-alignment: center; font-size: 18px; font-weight: 700; }
+            Press {
+                x: 4px; y: 14px; width: 66px; height: 46px; border-radius: 14px;
+                label: "تم";
+                clicked => { root.close(); }
+                Label { width: 100%; height: 100%; text: "تم"; horizontal-alignment: center; color: Look.accent; font-weight: 700; }
+            }
+            if root.back != "": Press {
+                x: parent.width - self.width - 6px; y: 14px; width: t.preferred-width + 40px; height: 46px; border-radius: 14px;
+                label: root.back;
+                clicked => { root.go-back(); }
+                Icon { x: parent.width - 30px; y: 11px; shape: Shapes.right; tint: Look.accent; }
+                t := Label { x: 6px; width: parent.width - 38px; height: 100%; text: root.back; color: Look.accent; }
+            }
+        }
+    }
+}

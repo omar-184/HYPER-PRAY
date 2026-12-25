@@ -1,0 +1,172 @@
+import { Star } from "look.slint";
+
+export struct Page {
+    title: string,
+    words: string,
+    more: string,
+    note: string,
+    // 0 red, 1 green, 2 blue, 3 a large line over another, 4 Quran, 5 closing
+    kind: int,
+    size: length,
+    wide: length,
+    scrolls: bool,
+    // The closing page: 0 finished, 1 something is left.
+    left: bool,
+}
+
+export struct Dial {
+    shown: bool,
+    on: string,
+    off: string,
+    once: bool,
+    done: bool,
+    faint: bool,
+    number: string,
+    below: string,
+    long: bool,
+}
+
+export struct Prayer {
+    name: string,
+    clock: string,
+    part: float,
+    done: bool,
+    current: bool,
+    adjust: string,
+    less: bool,
+    more: bool,
+    call: string,
+    quiet: string,
+}
+
+export struct Row { name: string, clock: string, current: bool }
+
+export struct Said {
+    id: string,
+    // As a page's kind; 5 is the row of three.
+    kind: int,
+    words: string,
+    more: string,
+    label: string,
+    enabled: bool,
+    here: bool,
+    read: bool,
+}
+
+export struct Day { text: string, on: string, off: string, all: bool, today: bool, chosen: bool, enabled: bool, id: string }
+
+export struct Town { id: string, name: string, land: string, head: bool, chosen: bool, first: bool }
+
+export struct Bell { name: string, text: string, on: bool }
+
+// Everything that passes between the screens and Rust.
+export global App {
+    in-out property <string> sheet;
+    callback sheet-changed(string);
+    in-out property <bool> adhkar;
+    in-out property <bool> card;
+    in property <bool> phone;
+
+    // Home.
+    in property <string> city;
+    in property <string> hijri;
+    in property <string> side;
+    in property <string> name;
+    in property <string> counter;
+    in property <bool> since;
+    in property <[Row]> rows;
+    in property <string> notice;
+    callback notice-done;
+    // What Android still has to allow before the adhan can sound.
+    in property <string> missing;
+    callback allow;
+
+    // Adhkar.
+    in property <[Star]> stars;
+    in property <float> read;
+    in property <string> prayer;
+    in property <bool> prayer-done;
+    in property <Page> here;
+    in property <Page> next;
+    in property <Page> before;
+    in property <Dial> dial;
+    in property <Dial> dial-next;
+    in property <Dial> dial-before;
+    // How far the pages are turned, from -1 to 1; beyond 0 the next shows.
+    in property <float> offset;
+    in property <bool> pressed;
+    callback finger(int, float, float, float);
+    in property <bool> can-undo;
+    in property <bool> can-next;
+    in property <string> arrived;
+    in property <string> until-next;
+    in property <int> waves;
+    in property <bool> tip;
+    callback tap;
+    callback turn(int);
+    callback undo;
+    callback go-now;
+    callback pick(int);
+    callback closing(string);
+    callback open-adhkar;
+    in property <[Prayer]> prayers;
+
+    // The panel.
+    in property <[Said]> board;
+    callback board-pick(string);
+    callback restart;
+
+    // The record.
+    in property <string> month;
+    in property <bool> later;
+    in property <[Day]> days;
+    in property <string> month-sum;
+    in property <string> chosen-day;
+    in property <[Prayer]> chosen-marks;
+    callback month-by(int);
+    callback choose-day(string);
+    callback mark(int);
+
+    // Settings.
+    in property <string> by;
+    in property <bool> adjusted;
+    in property <int> look;
+    in property <bool> buzz;
+    in property <string> hijri-day;
+    in property <string> hijri-shift;
+    in property <string> adhan;
+    in property <bool> adhan-own;
+    in property <bool> quiet-on;
+    in property <bool> quiet-vibrate;
+    in property <string> quiet-start;
+    in property <string> quiet-friday;
+    callback change(string, int, int);
+    in property <[Town]> towns;
+    callback find(string);
+    callback choose-town(string);
+
+    // Reminders.
+    in property <[Bell]> bells;
+    in-out property <string> bell-name;
+    in-out property <string> bell-problem;
+    in property <[bool]> bell-times;
+    in property <[bool]> bell-days;
+    in property <string> bell-minutes;
+    in property <int> bell-side;
+    in property <int> bell-call;
+    callback bell-open(int);
+    callback bell-toggle(int);
+
+    // Qibla.
+    in property <float> qibla;
+    in property <float> heading;
+    in property <int> compass;
+    in property <string> qibla-text;
+
+    // Devices.
+    in property <bool> paired;
+    in property <string> code;
+    in property <string> sync-note;
+    callback pair(string);
+    callback sync(string);
+}

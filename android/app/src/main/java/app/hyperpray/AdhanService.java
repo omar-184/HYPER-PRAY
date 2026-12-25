@@ -12,7 +12,6 @@ import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
-import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
@@ -20,6 +19,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.util.Log;
+import java.io.File;
 import java.io.IOException;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -32,8 +32,10 @@ public final class AdhanService extends Service {
     private static final String STOP = "app.hyperpray.STOP";
     /** No sound goes on for longer. */
     private static final long LONGEST = 6 * 60_000;
-    /** The phone's own alarm tones never end by themselves. */
-    private static final long TONE = 20_000;
+    /** How long the app's own tone goes on where the adhan should be. */
+    private static final long TONE = 26_000;
+    /** The person's own recording, in the app's folder. */
+    static final String OWN = "adhan.sound";
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private MediaPlayer player;
@@ -102,23 +104,16 @@ public final class AdhanService extends Service {
     }
 
     private void play() {
-        String own = null;
         boolean adhan = event.optString("call").equals("adhan");
-        if (adhan) {
-            try {
-                JSONObject settings = Core.settings(this);
-                own = settings.isNull("adhan") ? null : settings.getString("adhan");
-            } catch (JSONException e) {
-                Log.w(Core.TAG, "settings: " + e.getMessage());
-            }
-        }
-        // Until the app carries an adhan it may share, the phone's own alarm
-        // sound stands in where the person has not chosen a recording.
-        Uri phone = RingtoneManager.getDefaultUri(
-                adhan ? RingtoneManager.TYPE_ALARM : RingtoneManager.TYPE_NOTIFICATION);
-        if (own != null && begin(Uri.parse(own))) {
+        File own = new File(Core.early(this).getFilesDir(), OWN);
+        if (adhan && own.exists() && begin(Uri.fromFile(own), false)) {
             handler.postDelayed(() -> finish(true), LONGEST);
-        } else if (phone != null && begin(phone)) {
+            return;
+        }
+        // The app's own tone needs nothing from the phone, so that a time is
+        // never passed over in silence.
+        Uri tone = Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.tone);
+        if (begin(tone, adhan)) {
             handler.postDelayed(() -> finish(true), TONE);
         } else {
             Log.w(Core.TAG, "nothing to play");
@@ -126,7 +121,7 @@ public final class AdhanService extends Service {
         }
     }
 
-    private boolean begin(Uri sound) {
+    private boolean begin(Uri sound, boolean again) {
         AudioAttributes alarm = new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ALARM)
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
@@ -136,6 +131,7 @@ public final class AdhanService extends Service {
             next.setAudioAttributes(alarm);
             next.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
             next.setDataSource(this, sound);
+            next.setLooping(again);
             next.prepare();
         } catch (IOException | RuntimeException e) {
             Log.w(Core.TAG, "cannot play " + sound + ": " + e.getMessage());

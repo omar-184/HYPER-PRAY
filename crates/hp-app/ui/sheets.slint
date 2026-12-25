@@ -1,0 +1,415 @@
+import { Look, Pin, Sky } from "look.slint";
+import { Label, Icon, Shapes, Press, Ring, Pill, Cells, Cell, SwitchCell, Switch, StepCell, Stepper, Head, Caption, Link, Chip, Field, Sheet } from "parts.slint";
+import { App, Said, Day } from "bridge.slint";
+
+component Gap inherits Rectangle { height: 10px; }
+
+component LookCard inherits Press {
+    in property <int> which;
+    height: 176px;
+    border-radius: 18px;
+    checked: App.look == root.which;
+    private property <bool> d: Look.dark;
+    clicked => { App.change("look", root.which, 0); }
+    Rectangle {
+        y: 4px;
+        x: (parent.width - self.width) / 2;
+        width: min(parent.width - 8px, 96px);
+        height: 136px;
+        border-radius: 17px;
+        clip: true;
+        border-width: App.look == root.which ? 3px : 1px;
+        border-color: App.look == root.which ? Look.accent : Look.line;
+        background: root.which == 0 ? @linear-gradient(180deg, #2a1c66 0%, #6a2f74 40%, #a83c5c 72%, #b84a2c 100%)
+            : root.which == 1 ? (root.d ? @linear-gradient(180deg, #000000, #000000) : @linear-gradient(180deg, #ffffff, #ffffff))
+            : root.d ? @linear-gradient(160deg, #1a1842, #0b0a20) : @linear-gradient(160deg, #ffffff, #e6e9f2);
+        Text {
+            y: 14px;
+            width: 100%;
+            text: "سُبْحَانَ\nاللهِ";
+            font-family: Look.words;
+            font-size: 25px;
+            horizontal-alignment: center;
+            color: root.which == 0 ? white : root.which == 1 ? (root.d ? #f5f5f7 : #1c1c1e) : (root.d ? #ff9187 : #c4261d);
+        }
+    }
+    Label {
+        y: 146px; width: 100%; height: 24px;
+        horizontal-alignment: center;
+        font-size: 13px;
+        font-weight: 600;
+        overflow: elide;
+        text: root.label;
+        color: App.look == root.which ? Look.accent : Look.ink;
+    }
+}
+
+export component SettingsSheet inherits Sheet {
+    title: "الإعدادات";
+    Head { text: "المواقيت"; }
+    Gap { height: 8px; }
+    Cells {
+        Cell { top: true; title: "المدينة"; value: App.city; opens: true; clicked => { App.sheet = "city-set"; } }
+        for p[i] in App.prayers: StepCell {
+            title: p.name; shown: p.clock; small: p.adjust; less: p.less; more: p.more;
+            by(n) => { App.change("adjust", i, n); }
+        }
+        StepCell { title: "التاريخ الهجري"; shown: App.hijri-day; small: App.hijri-shift; by(n) => { App.change("hijri", 0, n); } }
+    }
+    Gap { }
+    Caption { text: App.by; }
+    if App.adjusted: Link { label: "إلغاء تعديل الدقائق"; clicked => { App.change("zero", 0, 0); } }
+
+    Head { text: "الأذان"; }
+    Gap { height: 8px; }
+    Cells {
+        for p[i] in App.prayers: Cell { top: i == 0; title: p.name; value: p.call; opens: true; clicked => { App.change("call", i, 1); } }
+        Cell { title: "صوت الأذان"; value: App.adhan; opens: true; clicked => { App.change("adhan", 0, 0); } }
+        Cell { title: "تجربة الأذان"; value: " "; opens: true; clicked => { App.change("test", 0, 0); } }
+    }
+    Gap { }
+    Caption { text: App.phone ? "المس الصلاة لتغيير طريقة التنبيه. الصوت يتبع مستوى صوت المنبه في هاتفك." : "المس الصلاة لتغيير طريقة التنبيه. الأذان على الحاسوب يعمل ما دام البرنامج مفتوحًا."; }
+    if App.adhan-own: Link { label: "العودة إلى الصوت الأصلي"; clicked => { App.change("adhan-none", 0, 0); } }
+
+    if App.phone: Head { text: "الصمت وقت الصلاة"; }
+    if App.phone: Gap { height: 8px; }
+    if App.phone: Cells {
+        SwitchCell { top: true; title: "صمت تلقائي"; on: App.quiet-on; toggled => { App.change("quiet", 0, 0); } }
+        if App.quiet-on: SwitchCell { title: "اهتزاز بدل الصمت"; on: App.quiet-vibrate; toggled => { App.change("vibrate", 0, 0); } }
+        if App.quiet-on: StepCell { title: "يبدأ"; shown: App.quiet-start; by(n) => { App.change("quiet-start", 0, n * 5); } }
+        for p[i] in App.quiet-on ? App.prayers : []: StepCell { title: i == 1 ? "الظهر" : p.name; shown: p.quiet; by(n) => { App.change("quiet-minutes", i, n * 5); } }
+        if App.quiet-on: StepCell { title: "الجمعة"; shown: App.quiet-friday; by(n) => { App.change("quiet-minutes", 5, n * 5); } }
+    }
+    if App.phone: Gap { }
+    if App.phone: Caption { text: "يعود صوت الهاتف كما كان بعد المدة. وإن غيّرته بنفسك فلن يغيّره التطبيق."; }
+
+    Head { text: "المظهر"; }
+    Gap { height: 8px; }
+    Rectangle {
+        height: 196px;
+        border-radius: 18px;
+        background: Look.cell;
+        HorizontalLayout {
+            padding: 10px;
+            spacing: 6px;
+            LookCard { horizontal-stretch: 1; which: 2; label: "ألوان اللوحة"; }
+            LookCard { horizontal-stretch: 1; which: 1; label: "صفحة بيضاء"; }
+            LookCard { horizontal-stretch: 1; which: 0; label: "سماء الصلاة"; }
+        }
+    }
+    if App.phone: Head { text: "اللمس"; }
+    if App.phone: Gap { height: 8px; }
+    if App.phone: Cells { SwitchCell { top: true; title: "اهتزاز مع كل عدّة"; on: App.buzz; toggled => { App.change("buzz", 0, 0); } } }
+    Head { text: "الأجهزة"; }
+    Gap { height: 8px; }
+    Cells { Cell { top: true; title: "مزامنة السجل"; value: App.paired ? "مفعّلة" : "متوقفة"; opens: true; clicked => { App.sheet = "sync"; } } }
+}
+
+export component CitySheet inherits Sheet {
+    title: "المدينة";
+    Gap { height: 4px; }
+    Field { hint: "ابحث عن مدينة"; edited(t) => { App.find(t); } }
+    Gap { }
+    if App.towns.length == 0: Caption { text: "لا مدينة بهذا الاسم. اختر أقرب مدينة إليك، ثم عدّل الدقائق."; }
+    for t in App.towns: Rectangle {
+        height: t.head ? 46px : 54px;
+        background: t.head ? transparent : Look.cell;
+        if t.head: Head { x: 0px; width: parent.width - 8px; height: 40px; text: t.name; }
+        if !t.head: Press {
+            label: t.name;
+            clicked => { App.choose-town(t.id); }
+            if !t.first: Rectangle { x: 0px; y: 0px; width: parent.width - 16px; height: 1px; background: Look.line; }
+            Label { x: parent.width / 3; width: parent.width * 2 / 3 - 16px; height: 100%; text: t.name; }
+            if t.land != "": Label { x: 46px; width: parent.width / 2 - 46px; height: 100%; text: t.land; horizontal-alignment: left; font-size: 15px; color: Look.quiet; }
+            if t.chosen: Icon { x: 16px; y: 16px; width: 22px; height: 22px; shape: Shapes.check; tint: Look.accent; weight: 2.6; }
+        }
+    }
+}
+
+component Remark inherits Press {
+    in property <Said> said;
+    out property <color> tint: said.kind == 0 || said.kind == 3 || said.kind == 5 ? Look.panel-red : said.kind == 1 ? Look.panel-green : Look.panel-blue;
+    enabled: said.enabled;
+    opacity: said.enabled ? 1 : 0.42;
+    label: said.words;
+    border-radius: 14px;
+    background: said.here ? Look.fill : transparent;
+    clicked => { App.board-pick(said.id); }
+}
+
+component Bead inherits Rectangle {
+    in property <Said> said;
+    width: said.read ? 19px : 11px;
+    height: self.width;
+    border-radius: self.width / 2;
+    background: said.read ? Look.accent : said.here ? transparent : Look.panel-green;
+    border-width: said.here && !said.read ? 3.5px : 0px;
+    border-color: Look.panel-red;
+    if said.read: Icon { width: 13px; height: 13px; shape: Shapes.check; tint: Look.on-accent; weight: 3.6; }
+}
+
+component Remarked inherits Remark {
+    min-height: words.preferred-height;
+    Bead { said: root.said; x: root.width - 15px - self.width / 2; y: 26px - self.width / 2; }
+    words := VerticalLayout {
+        padding: 8px;
+        padding-right: 32px;
+        padding-left: 12px;
+        Text {
+            text: root.said.words;
+            color: root.tint;
+            font-family: Look.words;
+            font-size: root.said.kind == 3 ? 44px : root.said.id == "istighfar" ? clamp(root.width * 0.058, 16px, 25px) : 25px;
+            wrap: word-wrap;
+            horizontal-alignment: root.said.kind == 3 ? center : right;
+        }
+        if root.said.kind == 3: Text { text: root.said.more; color: Look.panel-green; font-family: Look.words; font-size: 25px; wrap: word-wrap; horizontal-alignment: center; }
+        if root.said.label != "": Caption { text: root.said.label; }
+    }
+}
+
+export component PanelSheet inherits Sheet {
+    title: "اللوحة كاملة";
+    Gap { height: 4px; }
+    Rectangle {
+        border-radius: 20px;
+        background: Look.cell;
+        Pin { x: 9px; y: 8px; }
+        Pin { x: parent.width - 24px; y: 8px; }
+        Pin { x: 9px; y: parent.height - 23px; }
+        Pin { x: parent.width - 24px; y: parent.height - 23px; }
+        VerticalLayout {
+            padding: 28px;
+            padding-left: 8px;
+            padding-right: 8px;
+            for said[i] in App.board: VerticalLayout {
+                if said.kind < 5: Remarked { said: said; }
+                if said.id == "tasbih": HorizontalLayout {
+                    for k in 3: Remark {
+                        said: App.board[i + 2 - k];
+                        horizontal-stretch: 1;
+                        height: 96px;
+                        Bead { said: parent.said; x: (parent.width - self.width) / 2; y: 6px; }
+                        Text { y: 22px; width: 100%; text: parent.said.words; color: Look.panel-red; font-family: Look.words; font-size: clamp(root.width * 0.062, 20px, 30px); horizontal-alignment: center; }
+                        Label { y: 70px; width: 100%; height: 20px; text: parent.said.label; horizontal-alignment: center; font-size: 13px; color: Look.quiet; }
+                    }
+                }
+            }
+        }
+    }
+    Gap { }
+    Caption { text: "سورة الإخلاص والمعوذتان: مرة واحدة بعد كل صلاة، وتقرأ بعد صلاة الفجر وصلاة المغرب ثلاث مرات"; }
+    Link { label: "البدء من جديد"; clicked => { App.restart(); } }
+}
+
+export component RecordSheet inherits Sheet {
+    title: "السجل";
+    HorizontalLayout {
+        height: 48px;
+        Press { width: 48px; border-radius: 24px; label: "الشهر التالي"; enabled: App.later; opacity: App.later ? 1 : 0.3; clicked => { App.month-by(1); } Icon { shape: Shapes.left; tint: Look.accent; } }
+        Label { horizontal-stretch: 1; text: App.month; horizontal-alignment: center; font-size: 18px; font-weight: 700; }
+        Press { width: 48px; border-radius: 24px; label: "الشهر السابق"; clicked => { App.month-by(-1); } Icon { shape: Shapes.right; tint: Look.accent; } }
+    }
+    grid := Rectangle {
+        private property <length> cell: (self.width - 16px) / 7;
+        private property <length> tall: min(self.cell, 54px);
+        height: 36px + ceil(App.days.length / 7) * (self.tall + 3px) + 10px;
+        border-radius: 20px;
+        background: Look.cell;
+        for d[i] in ["س", "ح", "ن", "ث", "ر", "خ", "ج"]: Label {
+            x: 8px + (6 - i) * grid.cell; y: 6px; width: grid.cell; height: 26px;
+            text: d; horizontal-alignment: center; font-size: 14px; font-weight: 600; color: Look.quiet;
+        }
+        for day[i] in App.days: Press {
+            x: 8px + (6 - mod(i, 7)) * grid.cell + (grid.cell - self.width) / 2;
+            y: 36px + floor(i / 7) * (grid.tall + 3px);
+            width: grid.tall;
+            height: grid.tall;
+            visible: day.text != "";
+            enabled: day.enabled;
+            opacity: day.enabled ? 1 : 0.6;
+            border-radius: 15px;
+            label: day.text;
+            background: day.chosen ? Look.chosen : transparent;
+            clicked => { App.choose-day(day.id); }
+            if day.all: Rectangle { width: grid.tall * 0.86; height: self.width; border-radius: self.width / 2; background: Look.accent; }
+            if !day.all && day.enabled: Path {
+                width: grid.tall * 0.86; height: self.width;
+                viewbox-width: 48; viewbox-height: 48;
+                commands: day.off; stroke: Look.dim; stroke-width: 4 * self.width / 48; stroke-line-cap: round;
+            }
+            if !day.all && day.enabled && day.on != "": Path {
+                width: grid.tall * 0.86; height: self.width;
+                viewbox-width: 48; viewbox-height: 48;
+                commands: day.on; stroke: Look.accent; stroke-width: 4 * self.width / 48; stroke-line-cap: round;
+            }
+            Label { width: 100%; height: 100%; text: day.text; horizontal-alignment: center; font-size: 16px; font-weight: 600; color: day.all ? Look.on-accent : day.enabled ? Look.ink : Look.quiet; }
+            if day.today: Rectangle { y: parent.height * 0.68; width: 16px; height: 2px; background: day.all ? Look.on-accent : Look.ink; }
+        }
+    }
+    Label { height: 48px; text: App.month-sum; font-size: 16px; font-weight: 600; }
+    Label { height: 40px; text: App.chosen-day; font-size: 16px; font-weight: 600; }
+    HorizontalLayout {
+        spacing: 6px;
+        for k in 5: Press {
+            horizontal-stretch: 1;
+            height: 70px;
+            border-radius: 17px;
+            label: App.chosen-marks[4 - k].name;
+            checked: App.chosen-marks[4 - k].done;
+            background: self.checked ? Look.accent : Look.cell;
+            clicked => { App.mark(4 - k); }
+            Label { y: 10px; width: 100%; height: 26px; text: parent.label; horizontal-alignment: center; font-size: root.width < 346px ? 13px : 15px; font-weight: 600; color: parent.checked ? Look.on-accent : Look.ink; }
+            Icon { y: 40px; width: 20px; height: 20px; shape: Shapes.check; weight: 2.6; opacity: parent.checked ? 1 : 0.25; tint: parent.checked ? Look.on-accent : Look.ink; }
+        }
+    }
+    Gap { }
+    Caption { text: App.sync-note; }
+}
+
+export component BellsSheet inherits Sheet {
+    title: "التذكير";
+    if App.bells.length == 0: Caption { text: "لا تذكيرات بعد. أضف تذكيرًا قبل صلاة أو بعدها، كوقت الإقامة أو قراءة سورة الكهف يوم الجمعة."; }
+    Gap { }
+    Cells {
+        for b[i] in App.bells: Cell {
+            top: i == 0;
+            height: 66px;
+            Press { x: 78px; width: parent.width - 78px; label: b.name; clicked => { App.bell-open(i); }
+                Label { x: 0px; y: 8px; width: parent.width - 16px; height: 26px; text: b.name; overflow: elide; }
+                Label { x: 0px; y: 34px; width: parent.width - 16px; height: 22px; text: b.text; font-size: 14px; color: Look.quiet; overflow: elide; }
+            }
+            Switch { x: 16px; y: 17px; label: b.name; checked: b.on; clicked => { App.bell-toggle(i); } }
+        }
+    }
+    Link { label: "إضافة تذكير"; clicked => { App.bell-open(-1); } }
+}
+
+export component BellSheet inherits Sheet {
+    title: "تذكير";
+    Head { text: "الاسم"; }
+    Gap { height: 8px; }
+    Field { hint: "مثل: الإقامة"; text <=> App.bell-name; }
+    Head { text: "الصلوات"; }
+    Gap { height: 8px; }
+    for line in 2: HorizontalLayout {
+        spacing: 6px;
+        padding-bottom: 6px;
+        for k in 3: Chip {
+            private property <int> t: line * 3 + 2 - k;
+            horizontal-stretch: 1;
+            background: self.checked ? Look.accent : Look.cell;
+            label: ["الفجر", "الشروق", "الظهر", "العصر", "المغرب", "العشاء"][self.t];
+            checked: App.bell-times[self.t];
+            clicked => { App.change("bell-time", self.t, 0); }
+        }
+    }
+    Head { text: "الوقت"; }
+    Gap { height: 8px; }
+    HorizontalLayout {
+        spacing: 6px;
+        Chip { horizontal-stretch: 1; background: self.checked ? Look.accent : Look.cell; label: "بعد"; checked: App.bell-side == 1; clicked => { App.change("bell-side", 1, 0); } }
+        Chip { horizontal-stretch: 1; background: self.checked ? Look.accent : Look.cell; label: "قبل"; checked: App.bell-side == -1; clicked => { App.change("bell-side", -1, 0); } }
+    }
+    Gap { }
+    Cells { StepCell { top: true; title: "المدة"; shown: App.bell-minutes; by(n) => { App.change("bell-minutes", 0, n); } } }
+    Head { text: "الأيام"; }
+    Gap { height: 8px; }
+    HorizontalLayout {
+        spacing: 4px;
+        for k in 7: Chip {
+            // Saturday first, from the right; the core counts from Monday.
+            private property <int> d: mod(6 - k + 5, 7);
+            horizontal-stretch: 1;
+            background: self.checked ? Look.accent : Look.cell;
+            label: ["ن", "ث", "ر", "خ", "ج", "س", "ح"][self.d];
+            checked: App.bell-days[self.d];
+            clicked => { App.change("bell-day", self.d, 0); }
+        }
+    }
+    Head { text: "التنبيه"; }
+    Gap { height: 8px; }
+    HorizontalLayout {
+        spacing: 6px;
+        for k in 3: Chip {
+            horizontal-stretch: 1;
+            background: self.checked ? Look.accent : Look.cell;
+            label: ["أذان", "صوت قصير", "إشعار"][2 - k];
+            checked: App.bell-call == 2 - k;
+            clicked => { App.change("bell-call", 2 - k, 0); }
+        }
+    }
+    Gap { height: 12px; }
+    if App.bell-problem != "": Caption { text: App.bell-problem; color: Look.warm; }
+    Gap { height: 8px; }
+    HorizontalLayout { Pill { horizontal-stretch: 1; label: "حفظ"; strong: true; clicked => { App.change("bell-save", 0, 0); } } }
+    Link { label: "حذف التذكير"; clicked => { App.change("bell-delete", 0, 0); } }
+}
+
+export component QiblaSheet inherits Sheet {
+    title: "القبلة";
+    face := Rectangle {
+        private property <float> turn: App.compass > 0 ? App.qibla - App.heading : App.qibla;
+        private property <bool> facing: App.compass > 0 && (cos(self.turn * 1deg) > 0.9986);
+        height: min(root.width - 60px, 330px);
+        Rectangle {
+            width: parent.height;
+            height: parent.height;
+            border-radius: self.width / 2;
+            background: Look.cell;
+            border-width: parent.facing ? 5px : 1px;
+            border-color: parent.facing ? #34a865 : Look.line;
+            Rectangle {
+                private property <angle> a: (App.compass > 0 ? -App.heading : 0) * 1deg;
+                x: parent.width / 2 - 20px + sin(self.a) * (parent.width / 2 - 28px);
+                y: parent.height / 2 - 20px - cos(self.a) * (parent.height / 2 - 28px);
+                width: 40px; height: 40px;
+                Label { width: 100%; height: 100%; text: "ش"; horizontal-alignment: center; font-weight: 700; color: Look.quiet; }
+            }
+            Path {
+                private property <float> s: sin(face.turn * 1deg);
+                private property <float> c: cos(face.turn * 1deg);
+                width: 100%; height: 100%;
+                viewbox-width: 200; viewbox-height: 200;
+                fill: face.facing ? #34a865 : Look.accent;
+                // The tip, a side, the notch and the other side.
+                commands: "M" + (100 + 66 * s) + " " + (100 - 66 * c)
+                    + "L" + (100 + 26 * c - 40 * s) + " " + (100 + 26 * s + 40 * c)
+                    + "L" + (100 - 22 * s) + " " + (100 + 22 * c)
+                    + "L" + (100 - 26 * c - 40 * s) + " " + (100 - 26 * s + 40 * c) + "Z";
+            }
+        }
+    }
+    Label { height: 56px; text: App.qibla-text; horizontal-alignment: center; font-size: 19px; font-weight: 600; }
+    Text {
+        color: App.compass == 1 ? Look.warm : Look.quiet;
+        font-size: 15px;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+        text: App.compass == 1 ? "دقة البوصلة ضعيفة. حرّك الهاتف على شكل ٨ بعيدًا عن المعادن."
+            : App.compass == 2 ? "ضع الهاتف مستويًا، ودُر حتى يشير السهم إلى الأعلى."
+            : App.phone ? "لا توجد بوصلة في هذا الهاتف. الزاوية من الشمال الحقيقي باتجاه عقارب الساعة."
+            : "الزاوية من الشمال الحقيقي باتجاه عقارب الساعة.";
+    }
+}
+
+export component SyncSheet inherits Sheet {
+    title: "مزامنة السجل";
+    Caption { text: "تُجمع علامات الأذكار بين هاتفك وحاسوبك عبر شبكة المنزل فقط، مشفّرة، دون حساب ودون إنترنت."; }
+    Head { text: "١. على أحد الجهازين"; }
+    Gap { height: 8px; }
+    if App.code == "": HorizontalLayout { Pill { horizontal-stretch: 1; label: "إظهار الرمز"; strong: true; clicked => { App.sync("invite"); } } }
+    if App.code != "": Rectangle {
+        height: 74px; border-radius: 18px; background: Look.cell;
+        Label { width: 100%; height: 100%; text: App.code; horizontal-alignment: center; font-size: 34px; font-weight: 700; }
+    }
+    Head { text: "٢. على الجهاز الآخر"; }
+    Gap { height: 8px; }
+    code := Field { hint: "اكتب الرمز هنا"; number: true; accepted => { App.pair(code.text); } }
+    Gap { }
+    HorizontalLayout { Pill { horizontal-stretch: 1; label: "ربط الجهازين"; clicked => { App.pair(code.text); } } }
+    Gap { }
+    Caption { text: App.sync-note; }
+    if App.paired: Link { label: "مزامنة الآن"; clicked => { App.sync("now"); } }
+    if App.paired: Link { label: "إلغاء ربط الأجهزة"; clicked => { App.sync("unpair"); } }
+}

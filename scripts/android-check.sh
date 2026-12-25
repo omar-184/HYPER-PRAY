@@ -58,34 +58,65 @@ adb install -r "$apk" || exit 1
 adb shell pm grant "$pkg" android.permission.POST_NOTIFICATIONS
 adb shell cmd notification allow_dnd "$pkg"
 
-echo "== opening the app"
+files="/data/user_de/0/$pkg/files"
+shot() { adb exec-out screencap -p > "$out/$1.png"; }
+# Taps a place given in parts of the screen, from its top left.
+tap() { adb shell input tap $((wide * $1 / 1000)) $((tall * $2 / 1000)); sleep "${3:-1}"; }
+size="$(adb shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1)"
+wide="${size%x*}"; tall="${size#*x}"
+
+echo "== opening the app for the first time"
 adb logcat -c
 adb shell am start -W -n "$pkg/.MainActivity" > "$out/start.txt"
 says 'next prayer: [0-9]+' 30 "opening the app sets the next prayer's alarm"
-sleep 3
-adb exec-out screencap -p > "$out/1-screen.png"
-for _ in 1 2 3 4; do
-  adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
-  adb pull /sdcard/ui.xml "$out/ui.xml" > /dev/null 2>&1
-  at="$(python3 - "$out/ui.xml" <<'PY'
-import re, sys, xml.etree.ElementTree as ET
-for n in ET.parse(sys.argv[1]).getroot().iter("node"):
-    if n.get("class") == "android.widget.CheckBox":
-        a, b, c, d = map(int, re.findall(r"\d+", n.get("bounds")))
-        print((a + c) // 2, (b + d) // 2)
-PY
-)"
-  [ -n "$at" ] && break
-  adb shell input swipe 500 1500 500 900 300
-  sleep 2
+says 'the screens are open' 30 "the screens open"
+sleep 5
+shot 1-first
+adb shell cat "$files/settings.json" > /dev/null 2>&1 \
+  && miss "nothing is chosen for the person" || pass "nothing is chosen for the person"
+tap 500 500 3
+adb shell cat "$files/settings.json" | grep -q '"city"' \
+  && pass "a city can be chosen" || miss "a city can be chosen"
+shot 2-home
+
+echo "== the adhkar"
+# The button's place depends on the phone's bars, so a few are tried.
+adb logcat -c
+for y in 330 350 370 390 410; do
+  tap 500 "$y" 1
+  adb shell cat "$files/wird.json" 2> /dev/null | grep -q '"istighfar":' && break
 done
-# shellcheck disable=SC2086
-[ -n "$at" ] && adb shell input tap $at || miss "the switch for silence is on the screen"
+for _ in 1 2 3; do tap 500 450 1; done
+sleep 1
+shot 3-adhkar
+adb shell cat "$files/wird.json" | grep -q '"istighfar":3' \
+  && pass "taps are counted and kept" || { miss "taps are counted and kept"; adb shell cat "$files/wird.json"; }
+adb shell input swipe $((wide / 5)) $((tall / 2)) $((wide * 9 / 10)) $((tall / 2)) 200; sleep 2
+shot 4-turned
+adb shell input keyevent BACK; sleep 1
+shot 5-back
+
+echo "== its sheets"
+i=0
+for x in 850 620 380 150; do
+  i=$((i + 1))
+  tap "$x" 935 2
+  shot "6-sheet$i"
+  adb shell input keyevent BACK; sleep 1
+done
+adb shell input keyevent BACK; sleep 2
+adb shell dumpsys activity activities | grep -E 'ResumedActivity' | grep -q "$pkg" \
+  && miss "back leaves the app at last" || pass "back leaves the app at last"
+
+echo "== silence is switched on"
+adb shell am force-stop "$pkg"
+adb shell "echo '{\"city\":\"JO.Amman\",\"quiet_on\":true}' > $files/settings.json"
+adb shell "chown \$(stat -c %u:%g $files) $files/settings.json; restorecon $files/settings.json"
+adb logcat -c
+adb shell am start -W -n "$pkg/.MainActivity" > /dev/null
+says 'next prayer: [0-9]+' 30 "the alarms are set by the settings"
+says 'next change of silence: [0-9]+' 10 "silence is planned"
 sleep 2
-adb shell cat "/data/user_de/0/$pkg/files/settings.json" | grep -q '"quiet_on": true' \
-  && pass "silence can be switched on" || miss "silence can be switched on"
-adb shell input swipe 500 1500 500 300 300; sleep 2
-adb exec-out screencap -p > "$out/2-widgets.png"
 
 echo "== a prayer comes, phone locked and asleep"
 adb shell locksettings set-pin 1234 > /dev/null
@@ -120,6 +151,7 @@ echo "== the person turns the sound on during silence"
 prayer="$(next)"
 clock $((prayer - 15000))
 says 'silent: 2 to 0' 60 "silence begins again"
+adb shell cmd notification set_dnd off
 adb shell cmd audio set-ringer-mode NORMAL
 sleep 1
 is "$(ringer)" 2 "the person's change is made"
@@ -155,6 +187,7 @@ adb exec-out screencap -p > "$out/3-locked.png"
 
 adb logcat -d > "$out/log.txt"
 grep -iE 'audiofocus|focus request' "$out/log.txt" | tail -5
+adb shell dumpsys meminfo "$pkg" | grep -E 'TOTAL PSS|TOTAL:' | head -2
 # Small copies in the log, for looking at without a download.
 for shot in "$out"/*.png; do
   echo "SHOT $(basename "$shot") $(convert "$shot" -resize 400x -quality 60 jpg:- | base64 -w0)"
