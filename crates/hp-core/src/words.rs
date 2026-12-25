@@ -48,6 +48,34 @@ pub fn clock(hour: i8, minute: i8) -> String {
     digits(&format!("{}:{minute:02}", (hour + 11) % 12 + 1))
 }
 
+/// A Hijri month and its year, such as رجب ١٤٤٨.
+pub fn hijri_month(year: i32, month: u8) -> String {
+    let name = MONTHS[usize::from(month.clamp(1, 12)) - 1];
+    digits(&format!("{name} {year}"))
+}
+
+/// The civil months a stretch of days lies in, such as ديسمبر – يناير ٢٠٢٧.
+pub fn months(from: Date, to: Date) -> String {
+    if from.first_of_month() == to.first_of_month() {
+        return month(from);
+    }
+    let first = YEAR[from.month() as usize - 1];
+    if from.year() == to.year() {
+        format!("{first} – {}", month(to))
+    } else {
+        format!("{} – {}", month(from), month(to))
+    }
+}
+
+/// How far away a day is: today, tomorrow, or after so many days.
+pub fn away(days: i64) -> String {
+    match days {
+        0 => "اليوم".to_owned(),
+        1 => "غدًا".to_owned(),
+        _ => format!("بعد {}", count(days, "يوم", "يومين", "أيام", "يومًا")),
+    }
+}
+
 /// A Hijri date in words.
 pub fn hijri(date: HijriDate) -> String {
     let month = MONTHS[usize::from(date.month.clamp(1, 12)) - 1];

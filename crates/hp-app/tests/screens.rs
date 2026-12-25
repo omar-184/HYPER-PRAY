@@ -200,7 +200,7 @@ fn every_screen(size: (u32, u32), name: &str) {
         t.shot(&format!("{name}-3-card"));
         t.app().set_card(false);
         for sheet in [
-            "log", "panel", "set", "city", "bells", "bell", "qibla", "sync",
+            "log", "cal", "panel", "set", "city", "bells", "bell", "qibla", "sync",
         ] {
             t.sheet(sheet);
             t.shot(&format!("{name}-4-{sheet}"));
@@ -208,7 +208,7 @@ fn every_screen(size: (u32, u32), name: &str) {
         if name == "phone" {
             // The long sheets, all of them at once.
             t.ui.window().set_size(PhysicalSize::new(size.0, 2300));
-            for sheet in ["set", "panel", "bell"] {
+            for sheet in ["set", "panel", "bell", "cal"] {
                 t.sheet(sheet);
                 t.shot(&format!("long-{sheet}"));
             }
@@ -501,4 +501,54 @@ fn a_swipe_told_in_few_steps_still_turns() {
         t.still();
         assert_ne!(a.get_here().words, before, "{between} {tell_move} {to}");
     }
+}
+
+#[test]
+fn the_calendar_turns_and_shows_any_day() {
+    let t = open("moon", (390, 844), |_| {});
+    let a = t.app();
+    t.sheet("cal");
+    assert_eq!(a.get_cal_month(), "رجب ١٤٤٨");
+    let today = |a: &App| a.get_cal_days().iter().filter(|d| d.today).count();
+    assert_eq!(today(&a), 1);
+    assert!(a.get_cal_day().starts_with("الجمعة، ٢٥ ديسمبر"));
+    let friday: Vec<_> = a.get_cal_times().iter().map(|r| r.clock).collect();
+    // Two months on: Ramadan, its first day an occasion.
+    a.invoke_cal_by(1);
+    a.invoke_cal_by(1);
+    assert_eq!(a.get_cal_month(), "رمضان ١٤٤٨");
+    assert_eq!(today(&a), 0);
+    assert_eq!(a.get_cal_note(), "أول رمضان، شهر رمضان");
+    let first = a
+        .get_cal_days()
+        .iter()
+        .find(|d| !d.text.is_empty())
+        .unwrap();
+    assert_eq!((first.kind, first.chosen), (1, true));
+    let ramadan: Vec<_> = a.get_cal_times().iter().map(|r| r.clock).collect();
+    assert_eq!(ramadan.len(), 6);
+    assert_ne!(ramadan, friday);
+    t.shot("phone-5-ramadan");
+    // An occasion in the list opens its own month.
+    let adha = a
+        .get_cal_ahead()
+        .iter()
+        .find(|o| o.name == "عيد الأضحى")
+        .unwrap();
+    a.invoke_cal_choose(adha.id);
+    assert_eq!(a.get_cal_month(), "ذو الحجة ١٤٤٨");
+    assert_eq!(a.get_cal_note(), "عيد الأضحى، لا يُصام هذا اليوم");
+}
+
+#[test]
+fn the_new_switches_are_kept() {
+    let t = open("switches", (390, 844), |_| {});
+    let a = t.app();
+    for what in ["flip", "bar", "eve-occasions", "eve-fasts", "update"] {
+        a.invoke_change(what.into(), 0, 0);
+    }
+    let s = t.kept();
+    assert_eq!((s.flip, s.bar, s.update), (false, false, false));
+    assert_eq!((s.eve_occasions, s.eve_fasts), (true, true));
+    assert_eq!((a.get_flip(), a.get_eve_fasts()), (false, true));
 }

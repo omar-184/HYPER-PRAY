@@ -22,15 +22,15 @@ export component Home inherits Rectangle {
         clicked => { App.sheet = "city"; }
         town := Label { x: 14px; width: self.preferred-width; height: 100%; text: App.city; font-weight: 600; }
     }
-    Label {
-        x: 26px;
+    Press {
+        x: 12px;
         y: root.safe-top + 8px;
-        width: root.width / 2;
+        width: date.preferred-width + 28px;
         height: 44px;
-        text: App.hijri;
-        horizontal-alignment: left;
-        font-size: 15px;
-        color: Look.soft;
+        border-radius: 22px;
+        label: "التقويم الهجري، " + App.hijri;
+        clicked => { App.sheet = "cal"; }
+        date := Label { x: 14px; width: self.preferred-width; height: 100%; text: App.hijri; font-size: 15px; color: Look.soft; }
     }
 
     // The prayer, and how long until it or since it.
@@ -99,10 +99,11 @@ export component Home inherits Rectangle {
         y: root.height - root.safe-bottom - 66px - 14px;
         width: root.column;
         height: 66px;
-        spacing: 8px;
+        spacing: 6px;
         Tile { horizontal-stretch: 1; ground: Look.look == 0 ? #ffffff1f : Look.fill; label: "الإعدادات"; icon: Shapes.sliders; clicked => { App.sheet = "set"; } }
         Tile { horizontal-stretch: 1; ground: Look.look == 0 ? #ffffff1f : Look.fill; label: "التذكير"; icon: Shapes.bell; clicked => { App.sheet = "bells"; } }
         Tile { horizontal-stretch: 1; ground: Look.look == 0 ? #ffffff1f : Look.fill; label: "السجل"; icon: Shapes.calendar; clicked => { App.sheet = "log"; } }
+        Tile { horizontal-stretch: 1; ground: Look.look == 0 ? #ffffff1f : Look.fill; label: "التقويم"; icon: Shapes.moon; clicked => { App.sheet = "cal"; } }
         Tile { horizontal-stretch: 1; ground: Look.look == 0 ? #ffffff1f : Look.fill; label: "القبلة"; icon: Shapes.compass; clicked => { App.sheet = "qibla"; } }
     }
 

@@ -46,6 +46,23 @@ final class Core {
                 .put("ask", "home").put("now", System.currentTimeMillis()));
     }
 
+    static JSONObject bar(Context context) throws JSONException {
+        return send(context, new JSONObject()
+                .put("ask", "bar").put("now", System.currentTimeMillis()));
+    }
+
+    /** Whether the app may stop for a moment now. */
+    static boolean calm(Context context) throws JSONException {
+        return send(context, new JSONObject()
+                .put("ask", "calm").put("now", System.currentTimeMillis())).getBoolean("calm");
+    }
+
+    /** The newer version's file in GitHub's answer; null when there is none. */
+    static JSONObject release(Context context, String reply, String end) throws JSONException {
+        return send(context, new JSONObject()
+                .put("ask", "release").put("reply", reply).put("end", end)).optJSONObject("file");
+    }
+
     static JSONObject settings(Context context) throws JSONException {
         return send(context, new JSONObject().put("ask", "settings"));
     }

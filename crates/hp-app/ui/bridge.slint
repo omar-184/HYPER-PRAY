@@ -57,6 +57,11 @@ export struct Day { text: string, on: string, off: string, all: bool, today: boo
 
 export struct Town { id: string, name: string, land: string, head: bool, chosen: bool, first: bool }
 
+// A day of the Hijri calendar: 1 an occasion, 2 good to fast.
+export struct Moon { text: string, small: string, kind: int, today: bool, chosen: bool, id: string }
+
+export struct Ahead { name: string, date: string, left: string, id: string }
+
 export struct Bell { name: string, text: string, on: bool }
 
 // Everything that passes between the screens and Rust.
@@ -127,7 +132,25 @@ export global App {
     callback choose-day(string);
     callback mark(int);
 
+    // The Hijri calendar.
+    in property <string> cal-month;
+    in property <string> cal-civil;
+    in property <[Moon]> cal-days;
+    in property <string> cal-day;
+    in property <string> cal-note;
+    in property <[Row]> cal-times;
+    in property <[Ahead]> cal-ahead;
+    in property <bool> eve-occasions;
+    in property <bool> eve-fasts;
+    callback cal-by(int);
+    callback cal-choose(string);
+
     // Settings.
+    in property <bool> flip;
+    in property <bool> bar;
+    in property <bool> update;
+    in property <string> version;
+    in property <string> update-note;
     in property <string> by;
     in property <bool> adjusted;
     in property <int> look;

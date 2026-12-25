@@ -41,6 +41,7 @@ public final class AdhanService extends Service {
     private MediaPlayer player;
     private AudioFocusRequest focus;
     private JSONObject event;
+    private Flip flip;
 
     static void start(Context context, JSONObject event) {
         Intent intent = new Intent(context, AdhanService.class)
@@ -168,11 +169,27 @@ public final class AdhanService extends Service {
         });
         next.start();
         player = next;
+        if (flips()) {
+            // The notice stays: they stopped the sound, and know the time.
+            flip = Flip.watch(this, () -> finish(true));
+        }
         Log.i(Core.TAG, "playing " + event.optString("call"));
         return true;
     }
 
+    private boolean flips() {
+        try {
+            return Core.settings(this).getBoolean("flip");
+        } catch (JSONException e) {
+            return false;
+        }
+    }
+
     private void silence() {
+        if (flip != null) {
+            flip.stop();
+            flip = null;
+        }
         handler.removeCallbacksAndMessages(null);
         if (player != null) {
             player.release();

@@ -7,12 +7,15 @@ mod adhkar;
 #[cfg(target_os = "android")]
 pub mod android;
 mod bells;
+mod calendar;
 #[cfg(not(target_os = "android"))]
 pub mod desktop;
 pub mod host;
 mod record;
 mod settings;
 mod sync;
+#[cfg(not(target_os = "android"))]
+mod update;
 
 /// The screens as compiled from `ui/`.
 #[allow(missing_docs, missing_debug_implementations, unreachable_pub)]
@@ -116,6 +119,9 @@ struct State {
     fits: Fits,
     month: Date,
     chosen: Date,
+    /// The Hijri month on the calendar, and the day chosen there.
+    moon: (i32, u8),
+    moon_day: Date,
     query: String,
     bell: bells::Edit,
     sync: sync::Sync,
@@ -148,6 +154,45 @@ pub fn adhan_chosen(name: String) {
     if !name.is_empty() {
         with_screens(move |s| s.change(|set| set.adhan = Some(name)));
     }
+}
+
+/// How looking for a new version went.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Update {
+    /// This is the newest.
+    Newest,
+    /// It could not be asked.
+    Offline,
+    /// The new one is being fetched.
+    Fetching,
+    /// It waits until no prayer is near.
+    Waiting,
+    /// It is in place, and runs when the app is next opened.
+    Ready,
+    /// The person has to allow it, or to confirm.
+    Ask,
+    /// It could not be installed.
+    Failed,
+}
+
+/// Tells the person how looking for a new version went.
+pub fn update_told(update: Update) {
+    with_screens(move |s| {
+        s.app(|a| {
+            a.set_update_note(
+                match update {
+                    Update::Newest => "لديك أحدث إصدار.",
+                    Update::Offline => "تعذّر الاتصال بـ GitHub. تأكد من الإنترنت ثم حاول مرة أخرى.",
+                    Update::Fetching => "يوجد إصدار جديد. جارٍ تنزيله وتثبيته…",
+                    Update::Waiting => "الإصدار الجديد جاهز، ويُثبَّت بعد وقت الصلاة.",
+                    Update::Ready => "الإصدار الجديد جاهز، ويعمل عند فتح البرنامج من جديد.",
+                    Update::Ask => "يوجد إصدار جديد. اسمح للتطبيق بتثبيته.",
+                    Update::Failed => "تعذّر تثبيت الإصدار الجديد. سيحاول التطبيق مرة أخرى.",
+                }
+                .into(),
+            );
+        });
+    });
 }
 
 /// The device points `degrees` from true north; `sure` when its compass
@@ -231,6 +276,8 @@ pub fn open(
         fits: Fits::new(),
         month: today.first_of_month(),
         chosen: today,
+        moon: (1448, 1),
+        moon_day: today,
         query: String::new(),
         bell: bells::Edit::default(),
         sync: sync::Sync::default(),
@@ -262,6 +309,11 @@ pub fn open(
 }
 
 impl Screens {
+    /// Nobody has touched the screens for ten minutes.
+    pub fn idle(&self) -> bool {
+        self.now() - self.state().touched > 600_000
+    }
+
     fn state(&self) -> RefMut<'_, State> {
         self.state.borrow_mut()
     }
@@ -303,6 +355,8 @@ impl Screens {
         });
         on!(on_month_by, |me, n| me.month_by(n));
         on!(on_choose_day, |me, day| me.choose_day(&day));
+        on!(on_cal_by, |me, n| me.calendar_by(n));
+        on!(on_cal_choose, |me, day| me.calendar_choose(&day));
         on!(on_mark, |me, prayer| me.mark_by_hand(prayer as usize));
         on!(on_change, |me, what, which, by| me
             .changed(&what, which, by));
@@ -325,6 +379,7 @@ impl Screens {
             match name.as_str() {
                 "log" => me.open_record(),
                 "panel" => me.paint_board(),
+                "cal" => me.open_calendar(),
                 "set" | "bells" => me.paint_settings(),
                 "city" | "city-set" => {
                     me.state().query.clear();

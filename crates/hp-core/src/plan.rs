@@ -4,6 +4,8 @@ use jiff::{Timestamp, ToSpan, civil::Date, civil::Weekday, tz::TimeZone};
 use serde::Serialize;
 
 use crate::cities::{self, City};
+use crate::days::{self, Fast};
+use crate::hijri;
 use crate::settings::{Call, Settings};
 use crate::times::{self, Time};
 use crate::words;
@@ -129,9 +131,56 @@ pub fn events(settings: &Settings, now: i64) -> Vec<Event> {
             }
         }
     }
+    due.extend(eves(settings, now));
     due.retain(|e| e.at > now);
     due.sort_by_key(|e| e.at);
     due
+}
+
+/// How long after Maghrib the next day is announced: the prayer first.
+const EVE: i64 = 30 * MINUTE;
+
+/// The notices on the evening before a day.
+fn eves(settings: &Settings, now: i64) -> Vec<Event> {
+    if !settings.eve_occasions && !settings.eve_fasts {
+        return Vec::new();
+    }
+    around(settings, now, 2)
+        .into_iter()
+        .filter(|m| m.time == Time::Maghrib)
+        .filter_map(|m| {
+            let day = m.day.saturating_add(1.days());
+            let h = hijri::of(day, settings.hijri);
+            let occasion = days::occasion(h).filter(|_| settings.eve_occasions);
+            let fast = days::fast(day, h)
+                .filter(|_| settings.eve_fasts)
+                // Ramadan needs no reminder each day.
+                .filter(|f| *f != Fast::Ramadan);
+            let title = occasion.map(|o| o.name()).or(fast.map(Fast::name))?;
+            Some(Event {
+                kind: Kind::Reminder,
+                at: m.at + EVE,
+                call: Call::Notice,
+                title: format!("غدًا {title}"),
+                text: match (occasion, fast) {
+                    (Some(_), Some(f)) => format!("{}، {}", f.name(), words::hijri(h)),
+                    _ => words::hijri(h),
+                },
+            })
+        })
+        .collect()
+}
+
+/// Whether nothing is due soon, was just announced or is silent now: a time
+/// when the app may stop for a moment, as it does when it is replaced.
+pub fn calm(settings: &Settings, now: i64) -> bool {
+    let (before, after) = (15 * MINUTE, 20 * MINUTE);
+    !events(settings, now - before)
+        .iter()
+        .any(|e| e.at <= now + after)
+        && silences(settings, now)
+            .first()
+            .is_none_or(|s| s.from > now + after)
 }
 
 /// "15 minutes before Asr", with the noun Arabic asks for after each number.

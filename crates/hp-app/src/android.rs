@@ -161,6 +161,10 @@ impl Host for Phone {
         });
     }
 
+    fn update(&self) {
+        self.call(jni_str!("update"));
+    }
+
     fn leave(&self) {
         self.call(jni_str!("leave"));
     }

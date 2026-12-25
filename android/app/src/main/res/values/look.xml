@@ -7,4 +7,7 @@
     <style name="App" parent="android:Theme.DeviceDefault.NoActionBar">
         <item name="android:windowBackground">@color/ground</item>
     </style>
+    <!-- The notification has the system's own colours, light or dark. -->
+    <style name="BarTitle" parent="@android:style/TextAppearance.Material.Notification.Title" />
+    <style name="BarText" parent="@android:style/TextAppearance.Material.Notification" />
 </resources>

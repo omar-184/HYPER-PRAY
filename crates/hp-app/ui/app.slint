@@ -2,7 +2,7 @@ import { Look, Sky } from "look.slint";
 import { App, Page } from "bridge.slint";
 import { Home } from "home.slint";
 import { Adhkar, DayCard, Ruler } from "adhkar.slint";
-import { SettingsSheet, CitySheet, PanelSheet, RecordSheet, BellsSheet, BellSheet, QiblaSheet, SyncSheet } from "sheets.slint";
+import { SettingsSheet, CitySheet, PanelSheet, RecordSheet, BellsSheet, BellSheet, QiblaSheet, SyncSheet, MoonSheet } from "sheets.slint";
 export { App, Look }
 
 export component AppWindow inherits Window {
@@ -69,6 +69,7 @@ export component AppWindow inherits Window {
 
         SettingsSheet { shown: App.sheet == "set" || App.sheet == "city-set" || App.sheet == "sync"; safe-top: root.top; safe-bottom: root.low; close => { App.sheet = ""; } }
         RecordSheet { shown: App.sheet == "log"; safe-top: root.top; safe-bottom: root.low; close => { App.sheet = ""; } }
+        MoonSheet { shown: App.sheet == "cal"; safe-top: root.top; safe-bottom: root.low; close => { App.sheet = ""; } }
         PanelSheet { shown: App.sheet == "panel"; safe-top: root.top; safe-bottom: root.low; close => { App.sheet = ""; } }
         BellsSheet { shown: App.sheet == "bells" || App.sheet == "bell"; safe-top: root.top; safe-bottom: root.low; close => { App.sheet = ""; } }
         QiblaSheet { shown: App.sheet == "qibla"; safe-top: root.top; safe-bottom: root.low; close => { App.sheet = ""; } }

@@ -53,6 +53,50 @@ pub struct Home {
     pub lng: f64,
 }
 
+/// The phone's lasting notification: the next prayer and the day's five.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Bar {
+    /// The next prayer's name.
+    pub name: &'static str,
+    /// Its clock time.
+    pub clock: String,
+    /// When it is.
+    pub at: i64,
+    /// The Hijri date in words.
+    pub hijri: String,
+    /// The five prayers of the next prayer's day.
+    pub rows: Vec<Row>,
+}
+
+/// What the lasting notification shows at `now`.
+pub fn bar(settings: &Settings, now: i64) -> Bar {
+    let city = cities::find(&settings.city);
+    let zone = plan::zone(city);
+    let clock = |at: i64| {
+        let t = Timestamp::from_millisecond(at)
+            .unwrap_or(Timestamp::UNIX_EPOCH)
+            .to_zoned(zone.clone());
+        words::clock(t.hour(), t.minute())
+    };
+    let next = plan::prayers(settings, now).1;
+    Bar {
+        name: words::name(next.time, next.day),
+        clock: clock(next.at),
+        at: next.at,
+        hijri: words::hijri(hijri::of(plan::today(city, now), settings.hijri)),
+        rows: plan::around(settings, now, 1)
+            .iter()
+            .filter(|m| m.day == next.day && m.time.prayer().is_some())
+            .map(|m| Row {
+                name: words::name(m.time, m.day),
+                clock: clock(m.at),
+                at: m.at,
+                current: *m == next,
+            })
+            .collect(),
+    }
+}
+
 /// The home screen at `now`.
 pub fn at(settings: &Settings, now: i64) -> Home {
     let city = cities::find(&settings.city);

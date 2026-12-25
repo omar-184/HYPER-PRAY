@@ -1,6 +1,8 @@
 name: CI
 
 on:
+  # A version tag such as v0.2.0 also publishes a release, which installed
+  # apps then update themselves to.
   push:
   pull_request:
 
@@ -48,6 +50,18 @@ jobs:
       # Slint's Skia needs a C++ runtime at least this new; the script says so
       # if it is not.
       - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;30.0.16248370' > /dev/null
+      - name: Get the signing key, when the repository has it
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ]; then
+            echo "::warning::No signing key: this APK cannot update an installed app"
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/hyper-pray.p12"
+          echo "HP_KEYSTORE=$RUNNER_TEMP/hyper-pray.p12" >> "$GITHUB_ENV"
+          echo "HP_KEYSTORE_PASSWORD=$PASSWORD" >> "$GITHUB_ENV"
       - run: HP_ABI=${{ matrix.abi }} scripts/build-android.sh
       - uses: actions/upload-artifact@v4
         with:
@@ -112,3 +126,37 @@ jobs:
         with:
           name: android-check-${{ matrix.api }}
           path: out/android-check
+
+  release:
+    name: Publish the release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [core, android, windows, emulator]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: in
+      - name: Check the version and the signature
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "::error::The tag is $GITHUB_REF_NAME, the app is $version"; exit 1; }
+          signer="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          mkdir out
+          for abi in arm64-v8a:arm64 x86_64:x64; do
+            apk="in/hyper-pray-${abi%%:*}/app-release.apk"
+            "$signer" verify --print-certs "$apk" | grep -qi "$(cat android/signer.sha256)" \
+              || { echo "::error::Not signed with the app's own key: it could not update installed apps"; exit 1; }
+            cp "$apk" "out/HYPER-PRAY-$version-android-${abi#*:}.apk"
+          done
+          cp in/hyper-pray-windows/target/release/hyper-pray.exe "out/HYPER-PRAY-$version-windows-x64.exe"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="docs/releases/$GITHUB_REF_NAME.md"
+          # Whole or not at all: apps ask for the latest one at any moment.
+          gh release create "$GITHUB_REF_NAME" out/* --draft --title "HYPER-PRAY ${GITHUB_REF_NAME#v}" --notes-file "$notes"
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest

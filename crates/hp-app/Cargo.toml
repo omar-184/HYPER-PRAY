@@ -33,6 +33,8 @@ slint = { version = "1.19", features = ["accessibility", "backend-winit", "rende
 
 [target.'cfg(windows)'.dependencies]
 rfd = "0.18"
+sha2 = "0.10"
+ureq = { version = "3", default-features = false, features = ["native-tls"] }
 rodio = { version = "0.21", default-features = false, features = ["playback", "mp3", "wav", "vorbis", "mp4", "symphonia-aac"] }
 
 [dev-dependencies]

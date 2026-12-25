@@ -2,6 +2,11 @@
 <resources>
     <string name="app_name">صلاة</string>
     <string name="channel">الأذان والتذكير</string>
+    <string name="channel_bar">الوقت المتبقي للصلاة</string>
+    <string name="channel_update">تحديث التطبيق</string>
+    <string name="update_title">يوجد إصدار جديد</string>
+    <string name="update_text">اضغط هنا للسماح بتثبيته</string>
+    <string name="left">بقي</string>
     <string name="stop">إيقاف</string>
     <string name="since">مضى على أذان</string>
     <string name="until">بقي على</string>

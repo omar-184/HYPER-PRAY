@@ -112,6 +112,16 @@ pub struct Settings {
     pub quiet: [Quiet; 5],
     /// The Friday prayer's.
     pub quiet_friday: Quiet,
+    /// Turning the phone face down ends the adhan.
+    pub flip: bool,
+    /// The time left to the next prayer stays in the phone's notifications.
+    pub bar: bool,
+    /// A notice on the evening before an occasion.
+    pub eve_occasions: bool,
+    /// And before a day it is good to fast.
+    pub eve_fasts: bool,
+    /// New versions are fetched and installed without asking.
+    pub update: bool,
     /// The colours of the screens.
     pub look: Look,
     /// A short vibration with every count.
@@ -136,6 +146,11 @@ impl Default for Settings {
                 minutes: 90,
                 ..Quiet::default()
             },
+            flip: true,
+            bar: true,
+            eve_occasions: false,
+            eve_fasts: false,
+            update: true,
             look: Look::Sky,
             buzz: true,
             shown: false,

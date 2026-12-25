@@ -36,6 +36,9 @@ pub trait Host {
     /// Whether the system's own signs at the top are drawn dark, for a light
     /// screen.
     fn bars(&self, _dark: bool) {}
+    /// Looks for a new version now, and installs it. The answer comes with
+    /// [`crate::update_told`].
+    fn update(&self) {}
     /// Goes back to where the person came from.
     fn leave(&self) {}
 }

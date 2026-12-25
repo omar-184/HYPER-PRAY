@@ -130,8 +130,27 @@ impl Screens {
                 self.change(|s| s.buzz = !s.buzz);
                 self.buzz(&[20]);
             }
+            "flip" => self.change(|s| s.flip = !s.flip),
+            "bar" => self.change(|s| s.bar = !s.bar),
+            "eve-occasions" => self.change(|s| s.eve_occasions = !s.eve_occasions),
+            "eve-fasts" => self.change(|s| s.eve_fasts = !s.eve_fasts),
+            "update" => {
+                self.change(|s| s.update = !s.update);
+                let on = self.state().set.update;
+                if on {
+                    self.update_now();
+                } else {
+                    self.app(|a| a.set_update_note("".into()));
+                }
+            }
+            "update-now" => self.update_now(),
             _ => {}
         }
+    }
+
+    fn update_now(&self) {
+        self.app(|a| a.set_update_note("جارٍ البحث عن تحديث…".into()));
+        self.host().update();
     }
 
     pub(crate) fn paint_settings(&self) {
@@ -147,6 +166,12 @@ impl Screens {
                 )
                 .into(),
             );
+            a.set_flip(set.flip);
+            a.set_bar(set.bar);
+            a.set_update(set.update);
+            a.set_version(words::digits(hp_core::release::VERSION).into());
+            a.set_eve_occasions(set.eve_occasions);
+            a.set_eve_fasts(set.eve_fasts);
             a.set_adjusted(set.adjust != [0; 5]);
             a.set_buzz(set.buzz);
             a.set_adhan_own(set.adhan.is_some());

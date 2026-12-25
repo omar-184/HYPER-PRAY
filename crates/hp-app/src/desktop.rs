@@ -9,12 +9,14 @@ use hp_core::settings::{ADHAN, Call, Settings};
 use slint::{ComponentHandle, Timer, TimerMode};
 
 use crate::host::Host;
+use crate::update::{self, Updater};
 
 /// A time found this late, after the computer slept, is over.
 const LATE: i64 = 2 * 60_000;
 
 struct Computer {
     dir: PathBuf,
+    updates: Updater,
     #[cfg(windows)]
     sound: std::sync::mpsc::Sender<Sound>,
 }
@@ -28,17 +30,30 @@ pub fn main() -> Result<(), Box<dyn std::error::Error>> {
         .ok_or("no folder to keep the settings in")?;
     std::fs::create_dir_all(&dir)?;
     let one = std::fs::File::create(dir.join("running.lock"))?;
-    if one.try_lock().is_err() {
-        return Ok(());
+    // After an update the old copy may need a moment to close.
+    let again = std::env::args().any(|a| a == update::AGAIN);
+    let small = std::env::args().any(|a| a == update::SMALL);
+    let mut tries = if again { 50 } else { 1 };
+    while one.try_lock().is_err() {
+        tries -= 1;
+        if tries == 0 {
+            return Ok(());
+        }
+        std::thread::sleep(Duration::from_millis(200));
     }
     let host = Rc::new(Computer {
         dir: dir.clone(),
+        updates: Updater::start(&dir),
         #[cfg(windows)]
         sound: player(),
     });
-    let (ui, _screens) = crate::open(dir.clone(), host.clone())?;
+    let (ui, screens) = crate::open(dir.clone(), host.clone())?;
     let timer = Timer::default();
     let window = ui.as_weak();
+    if small {
+        ui.show()?;
+        ui.window().set_minimized(true);
+    }
     let mut seen = host.now();
     timer.start(TimerMode::Repeated, Duration::from_secs(1), move || {
         let now = host.now();
@@ -49,6 +64,15 @@ pub fn main() -> Result<(), Box<dyn std::error::Error>> {
             crate::announce(event);
         }
         seen = now;
+        let away = window
+            .upgrade()
+            .is_some_and(|ui| ui.window().is_minimized());
+        if host.updates.ready() && (away || screens.idle()) {
+            let set = Settings::load(&dir);
+            if set.update && plan::calm(&set, now) && update::open_again(away) {
+                let _ = slint::quit_event_loop();
+            }
+        }
     });
     ui.run()?;
     Ok(())
@@ -75,6 +99,10 @@ impl Host for Computer {
         }
         #[cfg(not(windows))]
         let _ = own;
+    }
+
+    fn update(&self) {
+        self.updates.look();
     }
 
     fn hush(&self) {

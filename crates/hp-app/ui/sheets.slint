@@ -1,6 +1,6 @@
 import { Look, Pin, Sky } from "look.slint";
 import { Label, Icon, Shapes, Press, Ring, Pill, Cells, Cell, SwitchCell, Switch, StepCell, Stepper, Head, Caption, Link, Chip, Field, Sheet } from "parts.slint";
-import { App, Said, Day } from "bridge.slint";
+import { App, Said, Day, Moon } from "bridge.slint";
 
 component Gap inherits Rectangle { height: 10px; }
 
@@ -67,6 +67,11 @@ export component SettingsSheet inherits Sheet {
         Cell { title: "صوت الأذان"; value: App.adhan; opens: true; clicked => { App.change("adhan", 0, 0); } }
         Cell { title: "تجربة الأذان"; value: " "; opens: true; clicked => { App.change("test", 0, 0); } }
     }
+    if App.phone: Gap { }
+    if App.phone: Cells {
+        SwitchCell { top: true; title: "إيقاف الأذان بقلب الهاتف"; on: App.flip; toggled => { App.change("flip", 0, 0); } }
+        SwitchCell { title: "الوقت المتبقي في الإشعارات"; on: App.bar; toggled => { App.change("bar", 0, 0); } }
+    }
     Gap { }
     Caption { text: App.phone ? "المس الصلاة لتغيير طريقة التنبيه. الصوت يتبع مستوى صوت المنبه في هاتفك." : "المس الصلاة لتغيير طريقة التنبيه. الأذان على الحاسوب يعمل ما دام البرنامج مفتوحًا."; }
     if App.adhan-own: Link { label: "العودة إلى الصوت الأصلي"; clicked => { App.change("adhan-none", 0, 0); } }
@@ -103,6 +108,14 @@ export component SettingsSheet inherits Sheet {
     Head { text: "الأجهزة"; }
     Gap { height: 8px; }
     Cells { Cell { top: true; title: "مزامنة السجل"; value: App.paired ? "مفعّلة" : "متوقفة"; opens: true; clicked => { App.sheet = "sync"; } } }
+    Head { text: "التحديث"; }
+    Gap { height: 8px; }
+    Cells {
+        SwitchCell { top: true; title: "تحديث تلقائي"; on: App.update; toggled => { App.change("update", 0, 0); } }
+        Cell { title: "البحث عن تحديث"; value: App.version; opens: true; clicked => { App.change("update-now", 0, 0); } }
+    }
+    Gap { }
+    Caption { text: App.update-note != "" ? App.update-note : "يسأل التطبيق صفحته على GitHub مرة في اليوم، ويثبّت الجديد بعيدًا عن أوقات الصلاة. لا يُرسل شيء عنك."; }
 }
 
 export component CitySheet inherits Sheet {
@@ -265,6 +278,88 @@ export component RecordSheet inherits Sheet {
     }
     Gap { }
     Caption { text: App.sync-note; }
+}
+
+export component MoonSheet inherits Sheet {
+    title: "التقويم الهجري";
+    HorizontalLayout {
+        height: 56px;
+        Press { width: 48px; border-radius: 24px; label: "الشهر التالي"; clicked => { App.cal-by(1); } Icon { shape: Shapes.left; tint: Look.accent; } }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            Label { height: 30px; text: App.cal-month; horizontal-alignment: center; font-size: 18px; font-weight: 700; }
+            Label { height: 22px; text: App.cal-civil; horizontal-alignment: center; font-size: 14px; color: Look.quiet; }
+        }
+        Press { width: 48px; border-radius: 24px; label: "الشهر السابق"; clicked => { App.cal-by(-1); } Icon { shape: Shapes.right; tint: Look.accent; } }
+    }
+    grid := Rectangle {
+        private property <length> cell: (self.width - 16px) / 7;
+        private property <length> tall: min(self.cell, 54px);
+        height: 36px + ceil(App.cal-days.length / 7) * (self.tall + 3px) + 10px;
+        border-radius: 20px;
+        background: Look.cell;
+        for d[i] in ["س", "ح", "ن", "ث", "ر", "خ", "ج"]: Label {
+            x: 8px + (6 - i) * grid.cell; y: 6px; width: grid.cell; height: 26px;
+            text: d; horizontal-alignment: center; font-size: 14px; font-weight: 600; color: Look.quiet;
+        }
+        for day[i] in App.cal-days: Press {
+            x: 8px + (6 - mod(i, 7)) * grid.cell + (grid.cell - self.width) / 2;
+            y: 36px + floor(i / 7) * (grid.tall + 3px);
+            width: grid.tall;
+            height: grid.tall;
+            visible: day.text != "";
+            enabled: day.text != "";
+            border-radius: 14px;
+            label: day.text + "، " + day.small;
+            checked: day.chosen;
+            background: day.kind == 1 ? Look.accent : day.chosen ? Look.chosen : transparent;
+            border-width: day.today || (day.chosen && day.kind == 1) ? 2px : 0px;
+            border-color: day.today ? (day.kind == 1 ? Look.ink : Look.accent) : Look.ink;
+            clicked => { App.cal-choose(day.id); }
+            Label { y: parent.height * 0.08; width: 100%; height: parent.height * 0.48; text: day.text; horizontal-alignment: center; font-size: 18px; font-weight: 600; color: day.kind == 1 ? Look.on-accent : Look.ink; }
+            Label { y: parent.height * 0.52; width: 100%; height: parent.height * 0.28; text: day.small; horizontal-alignment: center; font-size: 12px; color: day.kind == 1 ? Look.on-accent : Look.quiet; }
+            if day.kind == 2: Rectangle { y: parent.height * 0.84; width: 5px; height: 5px; border-radius: 2.5px; background: Look.accent; }
+        }
+    }
+    Gap { }
+    HorizontalLayout {
+        height: 22px;
+        spacing: 7px;
+        Rectangle { horizontal-stretch: 1; }
+        Label { text: "يوم صيام"; font-size: 13px; color: Look.quiet; }
+        Rectangle { width: 5px; Rectangle { width: 5px; height: 5px; border-radius: 2.5px; background: Look.accent; } }
+        Rectangle { width: 8px; }
+        Label { text: "مناسبة"; font-size: 13px; color: Look.quiet; }
+        Rectangle { width: 13px; Rectangle { width: 13px; height: 13px; border-radius: 4px; background: Look.accent; } }
+        Rectangle { width: 1px; }
+    }
+    Head { text: App.cal-day; }
+    if App.cal-note != "": Label { height: 28px; text: App.cal-note; font-size: 15px; color: Look.accent; }
+    Gap { height: 8px; }
+    Cells {
+        for t[i] in App.cal-times: Cell { top: i == 0; title: t.name; value: t.clock; }
+    }
+    Head { text: "المناسبات القادمة"; }
+    Gap { height: 8px; }
+    Cells {
+        for a[i] in App.cal-ahead: Cell {
+            top: i == 0;
+            height: 66px;
+            Press { label: a.name + "، " + a.left; clicked => { App.cal-choose(a.id); }
+                Label { x: parent.width * 0.4; y: 8px; width: parent.width * 0.6 - 16px; height: 26px; text: a.name; overflow: elide; }
+                Label { x: parent.width * 0.25; y: 34px; width: parent.width * 0.75 - 16px; height: 22px; text: a.date; font-size: 14px; color: Look.quiet; overflow: elide; }
+                Label { x: 16px; y: 8px; width: parent.width * 0.4; height: 26px; text: a.left; horizontal-alignment: left; font-size: 15px; color: Look.accent; }
+            }
+        }
+    }
+    Head { text: "تذكير في المساء السابق"; }
+    Gap { height: 8px; }
+    Cells {
+        SwitchCell { top: true; title: "المناسبات"; on: App.eve-occasions; toggled => { App.change("eve-occasions", 0, 0); } }
+        SwitchCell { title: "أيام الصيام"; on: App.eve-fasts; toggled => { App.change("eve-fasts", 0, 0); } }
+    }
+    Gap { }
+    Caption { text: "إشعار بلا صوت بعد المغرب بنصف ساعة. التواريخ على تقويم أم القرى، وقد يختلف يوم بحسب رؤية الهلال. اتبع إعلان بلدك، وعدّل التاريخ الهجري من الإعدادات."; }
 }
 
 export component BellsSheet inherits Sheet {

@@ -36,6 +36,14 @@ The app carries no recording. The person can choose their own file, which is cop
 
 **Looks.** The sky of the prayer, a white page, or the panel's colours; the last two follow the system's light or dark setting.
 
+**Time left.** A lasting, silent notification counts down to the next prayer; opened, it also shows the day's five times. Android counts by itself, so nothing of the app runs for it. It can be switched off.
+
+**Turning the phone over.** Face down, the phone stops the adhan. One that already lay face down has to be picked up first. It can be switched off.
+
+**Hijri calendar.** Months by Umm al-Qura with the person's own shift, the civil date in every day, any day's prayer times, the days left to each occasion, and the days it is good to fast. The two Eids and the three days after Adha are never offered for fasting. A silent notice half an hour after the Maghrib before is there for those who switch it on.
+
+**Updates.** Once a day the app asks GitHub for this repository's latest release, and sends nothing about the person. It fetches a newer file, checks its SHA-256, and installs it when nothing was announced in the last 15 minutes, nothing is due in the next 20, and the phone is not silenced for a prayer. Android fetches over Wi-Fi only and takes nothing without the app's own signature; Android 10 and 11 ask the person to confirm. The Windows program is not signed: there the checksum only finds a damaged file, so the safety of the releases rests on the safety of the GitHub account. It can be switched off.
+
 **First start.** It asks for the city, since the times are only right for the right city.
 
 **Reminders.** Any number, before or after chosen prayers, on chosen weekdays, including iqama.

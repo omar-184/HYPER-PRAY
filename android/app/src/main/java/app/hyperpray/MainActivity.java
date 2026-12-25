@@ -35,7 +35,12 @@ public final class MainActivity extends NativeActivity {
     private static final int NOTICES = 1;
     private static final int ADHAN = 2;
 
+    /** The person has the app before them. */
+    static volatile boolean front;
+
     private Compass compass;
+    /** They went to allow updates, and this goes on when they are back. */
+    private boolean updating;
     private WifiManager.MulticastLock calls;
 
     static {
@@ -49,6 +54,8 @@ public final class MainActivity extends NativeActivity {
 
     private native void onFront(boolean front);
 
+    private native void onUpdate(int how);
+
     @Override
     protected void onResume() {
         super.onResume();
@@ -59,11 +66,17 @@ public final class MainActivity extends NativeActivity {
             calls = wifi.createMulticastLock("hyperpray");
             calls.acquire();
         }
+        front = true;
         onFront(true);
+        if (updating && getPackageManager().canRequestPackageInstalls()) {
+            update();
+        }
+        updating = false;
     }
 
     @Override
     protected void onPause() {
+        front = false;
         onFront(false);
         if (calls != null) {
             calls.release();
@@ -260,6 +273,19 @@ public final class MainActivity extends NativeActivity {
                 window.setSystemUiVisibility(dark ? now | light : now & ~light);
             }
         });
+    }
+
+    /** Looks for a new version, after the person allowed installing it. */
+    void update() {
+        if (!getPackageManager().canRequestPackageInstalls()) {
+            updating = true;
+            onUpdate(Update.ASK);
+            runOnUiThread(() -> open(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.fromParts("package", getPackageName(), null))));
+            return;
+        }
+        new Thread(() -> onUpdate(
+                Update.run(getApplicationContext(), true, this::onUpdate))).start();
     }
 
     void leave() {

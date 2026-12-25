@@ -23,12 +23,25 @@ android {
         }
     }
 
+    // The app's own key, when the build has it. Android takes an update only
+    // when it is signed like the app it replaces.
+    val hpKey = System.getenv("HP_KEYSTORE")
+    signingConfigs {
+        if (!hpKey.isNullOrEmpty()) {
+            create("own") {
+                storeFile = file(hpKey)
+                storePassword = System.getenv("HP_KEYSTORE_PASSWORD")
+                keyAlias = "hyper-pray"
+                keyPassword = System.getenv("HP_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Test-signed until the app has its own key: it installs by
-            // hand, but a later version signed otherwise cannot replace it.
-            signingConfig = signingConfigs.getByName("debug")
+            // Otherwise test-signed: it installs, but cannot update the app.
+            signingConfig = signingConfigs.findByName("own") ?: signingConfigs.getByName("debug")
         }
     }
 

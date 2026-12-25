@@ -95,6 +95,15 @@ adb shell cat "$files/settings.json" | grep -q '"city"' \
   && pass "a city can be chosen" || miss "a city can be chosen"
 shot 2-home
 
+echo "== the time left, in the notifications"
+is "$(log | grep -oE 'the bar counts to [0-9]+' | tail -1 | grep -oE '[0-9]+$')" "$(next)" \
+  "the bar counts to the next prayer"
+adb shell dumpsys notification --noredact | grep -A25 'NotificationRecord.*app.hyperpray' \
+  | grep -q 'channel=bar.*ONGOING\|flags=.*ONGOING' && pass "it stays there" || miss "it stays there"
+adb shell cmd statusbar expand-notifications; sleep 3
+shot 2-notifications
+adb shell cmd statusbar collapse; sleep 2
+
 echo "== the adhkar"
 # The button's place depends on the phone's bars, so a few are tried.
 adb logcat -c
@@ -118,7 +127,7 @@ shot 5-back
 
 echo "== its sheets"
 i=0
-for x in 850 620 380 150; do
+for x in 870 685 500 315 130; do
   i=$((i + 1))
   tap "$x" 935 2
   shot "6-sheet$i"
@@ -178,6 +187,24 @@ is "$(ringer)" 2 "the person's change is made"
 clock $(("$(ends)" - 15000))
 says 'sound left as the person set it' 60 "their choice is noticed"
 is "$(ringer)" 2 "their choice stays"
+
+echo "== the phone is turned face down during the adhan"
+lies() { adb emu sensor set acceleration "0:0:$1" > /dev/null; }
+lies 9.8
+prayer="$(next)"
+clock $((prayer - 15000))
+says 'playing adhan' 60 "the adhan sounds again"
+sleep 2
+log | grep -q 'turned face down' && miss "it goes on while the phone lies face up" \
+  || pass "it goes on while the phone lies face up"
+lies -9.8
+says 'turned face down' 10 "turned over, it stops"
+sleep 1
+adb shell dumpsys activity services "$pkg" | grep -q AdhanService \
+  && miss "nothing plays any more" || pass "nothing plays any more"
+lies 9.8
+clock $(("$(ends)" - 5000))
+says 'sound back: 0 to 2' 60 "and silence still ends by itself"
 
 echo "== a restart during silence, and the phone not unlocked after it"
 prayer="$(next)"

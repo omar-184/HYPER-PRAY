@@ -31,7 +31,7 @@ pub extern "system" fn Java_app_hyperpray_Core_ask<'a>(
 mod screens {
     use super::*;
     use jni::objects::JObject;
-    use jni::sys::{jboolean, jfloat};
+    use jni::sys::{jboolean, jfloat, jint};
 
     /// Started by the `android-activity` glue once the activity exists.
     #[unsafe(no_mangle)]
@@ -63,6 +63,24 @@ mod screens {
         sure: jboolean,
     ) {
         hp_app::turned(degrees, sure);
+    }
+
+    /// `MainActivity.onUpdate(int how)`: how looking for a new version went.
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_app_hyperpray_MainActivity_onUpdate<'a>(
+        _env: EnvUnowned<'a>,
+        _this: JObject<'a>,
+        how: jint,
+    ) {
+        use hp_app::Update;
+        hp_app::update_told(match how {
+            0 => Update::Newest,
+            1 => Update::Offline,
+            2 => Update::Fetching,
+            3 => Update::Waiting,
+            4 => Update::Ask,
+            _ => Update::Failed,
+        });
     }
 
     /// `MainActivity.onFront(boolean front)`: opened again, or put aside.

@@ -56,7 +56,9 @@ final class Alarms {
         } catch (JSONException e) {
             Log.e(Core.TAG, "a plan that cannot be read: " + e.getMessage());
         }
+        Bar.refresh(context, plan.optBoolean("bar"));
         Widgets.refresh(context);
+        Update.schedule(context);
     }
 
     private static SharedPreferences kept(Context context) {
@@ -139,7 +141,7 @@ final class Alarms {
         }
     }
 
-    private static PendingIntent pending(Context context, String action, String kind) {
+    static PendingIntent pending(Context context, String action, String kind) {
         Intent intent = new Intent(context, AlarmReceiver.class)
                 .setAction(action + "." + kind);
         return PendingIntent.getBroadcast(context, 0, intent,

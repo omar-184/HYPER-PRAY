@@ -4,11 +4,13 @@
 pub mod adhkar;
 pub mod api;
 pub mod cities;
+pub mod days;
 pub mod hijri;
 pub mod home;
 pub mod marks;
 pub mod plan;
 pub mod qibla;
+pub mod release;
 pub mod settings;
 pub mod times;
 pub mod wird;
