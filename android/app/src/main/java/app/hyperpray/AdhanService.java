@@ -153,12 +153,17 @@ public final class AdhanService extends Service {
                     }
                 })
                 .build();
-        if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+        if (audio.getMode() != AudioManager.MODE_NORMAL) {
             Log.i(Core.TAG, "in a call: no sound");
             focus = null;
             next.release();
             // Handled: the notice is enough.
             return true;
+        }
+        if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            // Other sound may go on beside it, but the adhan is not lost.
+            Log.w(Core.TAG, "other apps were not asked to be quiet");
+            focus = null;
         }
         next.setOnCompletionListener(done -> finish(true));
         next.setOnErrorListener((p, what, extra) -> {

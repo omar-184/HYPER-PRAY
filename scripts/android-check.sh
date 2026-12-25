@@ -62,7 +62,7 @@ adb shell am start -W -n "$pkg/.MainActivity" > "$out/start.txt"
 says 'next prayer: [0-9]+' 30 "opening the app sets the next prayer's alarm"
 sleep 3
 adb exec-out screencap -p > "$out/1-screen.png"
-for _ in 1 2 3; do
+for _ in 1 2 3 4; do
   adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1
   adb pull /sdcard/ui.xml "$out/ui.xml" > /dev/null 2>&1
   at="$(python3 - "$out/ui.xml" <<'PY'
@@ -74,10 +74,11 @@ for n in ET.parse(sys.argv[1]).getroot().iter("node"):
 PY
 )"
   [ -n "$at" ] && break
-  sleep 3
+  adb shell input swipe 500 1500 500 900 300
+  sleep 2
 done
 # shellcheck disable=SC2086
-adb shell input tap $at
+[ -n "$at" ] && adb shell input tap $at || miss "the switch for silence is on the screen"
 sleep 2
 adb shell cat "/data/user_de/0/$pkg/files/settings.json" | grep -q '"quiet_on": true' \
   && pass "silence can be switched on" || miss "silence can be switched on"
@@ -91,7 +92,9 @@ is "$(ringer)" 2 "the sound is on before"
 clock $((prayer - 40000))
 adb shell input keyevent KEYCODE_SLEEP
 adb shell dumpsys battery unplug
-adb shell dumpsys deviceidle force-idle | tail -1
+sleep 3
+adb shell dumpsys deviceidle force-idle | grep -q 'forced in to deep idle' \
+  && pass "the phone is in deep sleep" || miss "the phone is in deep sleep"
 says 'due: prayer adhan, [0-9]{1,4} ms late' 70 "the adhan is less than 10 s late"
 says 'playing adhan' 10 "the adhan sounds"
 says 'silent: 2 to 0' 10 "silence begins"
@@ -147,6 +150,11 @@ is "$(ringer)" 2 "the sound from before the restart is back"
 adb exec-out screencap -p > "$out/3-locked.png"
 
 adb logcat -d > "$out/log.txt"
+grep -iE 'audiofocus|focus request' "$out/log.txt" | tail -5
+# Small copies in the log, for looking at without a download.
+for shot in "$out"/*.png; do
+  echo "SHOT $(basename "$shot") $(convert "$shot" -resize 400x -quality 60 jpg:- | base64 -w0)"
+done
 if grep -q "FATAL EXCEPTION" "$out/log.txt" && grep -A2 "FATAL EXCEPTION" "$out/log.txt" | grep -q "$pkg"; then
   miss "no crash"; grep -A12 "FATAL EXCEPTION" "$out/log.txt" | head -40
 else
