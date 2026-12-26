@@ -54,6 +54,9 @@ ready() {
 adb root > /dev/null; sleep 3; adb wait-for-device
 adb shell settings put global auto_time 0
 adb shell settings put global hide_error_dialogs 1
+# Its passing notice, "Messages is syncing", would move this app's away from
+# where the check looks for it.
+adb shell pm disable-user --user 0 com.google.android.apps.messaging > /dev/null 2>&1
 # 11 in the morning in Amman: between two prayers on any day of the year, so
 # nothing is due and no silence is on while the screens are looked at.
 clock $(($(date -u -d "$(date -u +%F) 08:00" +%s) * 1000))
