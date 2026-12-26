@@ -228,10 +228,13 @@ says 'setting alarms again: android.intent.action.LOCKED_BOOT_COMPLETED' 90 \
 adb shell dumpsys alarm | grep -q "$pkg.EVENT.prayer" \
   && pass "Android holds the prayer's alarm" || miss "Android holds the prayer's alarm"
 adb shell settings put global auto_time 0
-# The emulator's clock goes back to the real time when it restarts, so the
-# silence is over, or a new one runs until its own end.
 adb shell dumpsys user | grep -q RUNNING_LOCKED \
   && pass "the phone has not been unlocked" || miss "the phone has not been unlocked"
+# The emulator's clock goes back to the real time when it restarts, and the
+# next prayer can then be the one just silenced, which is not silenced twice.
+# So on to the day after it.
+clock $((prayer + 23 * 3600 * 1000))
+says 'next prayer: [0-9]+' 30 "the day after has its own prayers"
 prayer="$(next)"
 clock $((prayer - 40000))
 says 'due: prayer adhan, [0-9]{1,4} ms late' 70 "the adhan comes before the first unlock"
