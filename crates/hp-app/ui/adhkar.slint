@@ -1,0 +1,344 @@
+import { Look, Sky } from "look.slint";
+import { Label, Icon, Shapes, Press, Ring, Pill, Tile } from "parts.slint";
+import { App, Page, Dial, Prayer } from "bridge.slint";
+
+component Line inherits Text {
+    font-family: Look.words;
+    font-weight: 500;
+    horizontal-alignment: center;
+    wrap: word-wrap;
+}
+
+// One dhikr's words, as large as they were found to fit.
+export component Words inherits VerticalLayout {
+    in property <Page> page;
+    in property <length> size: page.size;
+    in property <length> title-size: 20px;
+    alignment: center;
+    if page.title != "": Label {
+        text: page.title;
+        horizontal-alignment: center;
+        font-size: root.title-size;
+        font-weight: Look.look == 2 ? 700 : 600;
+        color: Look.look == 2 ? Look.red : Look.soft;
+    }
+    if page.kind <= 2: Line {
+        text: page.words;
+        font-size: root.size;
+        color: page.kind == 0 ? Look.red : page.kind == 1 ? Look.green : Look.blue;
+    }
+    if page.kind == 3: Line { text: page.words; font-size: root.size * 1.42; color: Look.red; }
+    if page.kind == 3: Line { text: page.more; font-size: root.size; color: Look.green; }
+    if page.kind == 4: Line { text: page.words; font-size: root.size; color: Look.ink; }
+    if page.kind == 4 && page.more != "": Line { text: page.more; font-size: root.size; color: Look.ink; }
+    if page.kind == 5: Line { text: page.words; font-size: root.size; color: Look.blue; }
+    if page.note != "": Text {
+        text: page.note;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+        font-size: page.kind == 5 ? 20px : 17px;
+        font-weight: page.kind == 5 ? 600 : 500;
+        color: page.kind == 5 ? Look.ink : Look.soft;
+    }
+}
+
+// Follows a finger over the words. Places are told in screens, so that the
+// words move with it one to one.
+component Finger inherits TouchArea {
+    in property <length> wide;
+    function tell(kind: int) {
+        App.finger(kind, (self.absolute-position.x + self.mouse-x) / root.wide, (self.absolute-position.y + self.mouse-y) / root.wide, 10px / root.wide);
+    }
+    pointer-event(e) => {
+        if (e.kind == PointerEventKind.cancel) { root.tell(3); }
+        else if (e.button == PointerEventButton.left) {
+            if (e.kind == PointerEventKind.down) { root.tell(0); }
+            if (e.kind == PointerEventKind.up) { root.tell(2); }
+        }
+    }
+    moved => { root.tell(1); }
+}
+
+// The height `Words` takes at some size. Its parts are always there: ones
+// that come and go would be measured a step too late.
+export component Ruler inherits Rectangle {
+    in property <Page> page;
+    in property <length> size;
+    in property <length> wide;
+    out property <length> tall: (page.title != "" ? title.preferred-height : 0px) + words.preferred-height
+        + (page.more != "" ? more.preferred-height : 0px) + (page.note != "" ? note.preferred-height : 0px);
+    visible: false;
+    width: 0px;
+    height: 0px;
+    title := Label { text: page.title; font-size: 20px; font-weight: 700; }
+    words := Line { width: root.wide; text: page.words; font-size: root.size * (page.kind == 3 ? 1.42 : 1); }
+    more := Line { width: root.wide; text: page.more; font-size: root.size; }
+    note := Text { width: root.wide; text: page.note; wrap: word-wrap; font-size: page.kind == 5 ? 20px : 17px; font-weight: page.kind == 5 ? 600 : 500; }
+}
+
+component Paper inherits Rectangle {
+    in property <Page> page;
+    in property <bool> front;
+    in property <length> wide;
+    if page.kind < 5: Flickable {
+        interactive: page.scrolls;
+        content-width: self.width;
+        content-height: page.scrolls ? words.preferred-height + 34px : self.height;
+        words := Words {
+            x: (parent.width - self.width) / 2;
+            y: page.scrolls ? 0px : (parent.height - self.height) / 2;
+            width: page.wide > 0px ? page.wide : parent.width - 44px;
+            height: self.preferred-height;
+            page: page;
+        }
+        if root.front && page.scrolls: Finger { wide: root.wide; }
+    }
+    if page.kind == 5: VerticalLayout {
+        alignment: center;
+        spacing: 10px;
+        padding-left: 22px; padding-right: 22px;
+        Words { page: page; }
+        if !page.left: Text {
+            text: App.until-next;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+            font-size: 17px;
+            color: Look.soft;
+        }
+        if root.front: HorizontalLayout {
+            alignment: center;
+            spacing: 10px;
+            padding-top: 12px;
+            if page.left: Pill { label: "تمّت كلها"; clicked => { App.closing("all"); } }
+            if page.left: Pill { label: "إكمال ما بقي"; strong: true; clicked => { App.closing("rest"); } }
+            if !page.left: Pill { label: "قراءة من جديد"; clicked => { App.closing("again"); } }
+        }
+    }
+}
+
+// One bead for every time it is said.
+component Beads inherits Rectangle {
+    in property <Dial> dial;
+    Path {
+        width: 100%; height: 100%;
+        viewbox-width: 120; viewbox-height: 120;
+        commands: dial.off;
+        stroke: Look.dim;
+        stroke-width: 6.4 * root.width / 120;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+    }
+    Path {
+        width: 100%; height: 100%;
+        viewbox-width: 120; viewbox-height: 120;
+        commands: dial.on;
+        stroke: Look.accent;
+        stroke-width: 6.4 * root.width / 120;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+    }
+    if !dial.once: Label {
+        y: parent.height * 0.24;
+        width: 100%;
+        height: parent.height * 0.36;
+        text: dial.number;
+        horizontal-alignment: center;
+        font-size: root.width * 0.34;
+        font-weight: 600;
+        opacity: dial.faint ? 0.72 : 1;
+    }
+    if !dial.once: Label {
+        y: parent.height * 0.61;
+        width: 100%;
+        height: parent.height * 0.17;
+        text: dial.below;
+        horizontal-alignment: center;
+        font-size: clamp(root.width * 0.108, 13px, 17px);
+        font-weight: 600;
+        color: Look.soft;
+    }
+}
+
+export component DayCard inherits Rectangle {
+    in property <length> safe-top;
+    in property <bool> shown;
+    callback close;
+    visible: self.opacity > 0;
+    opacity: shown ? 1 : 0;
+    animate opacity { duration: 200ms; }
+    Rectangle { background: #04031a; opacity: 0.42; TouchArea { clicked => { root.close(); } } }
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: root.safe-top + (root.shown ? 12px : 0px);
+        animate y { duration: 260ms; easing: ease-out-quint; }
+        width: min(parent.width - 24px, 430px);
+        height: inside.preferred-height;
+        border-radius: 30px;
+        background: Look.card;
+        border-width: 1px;
+        border-color: Look.edge;
+        drop-shadow-blur: 40px;
+        drop-shadow-offset-y: 14px;
+        drop-shadow-color: #0005;
+        TouchArea { }
+        inside := VerticalLayout {
+            padding: 12px;
+            HorizontalLayout {
+                spacing: 2px;
+                for k in 5: Press {
+                    private property <Prayer> prayer: App.prayers[4 - k];
+                    horizontal-stretch: 1;
+                    height: 112px;
+                    border-radius: 20px;
+                    label: prayer.name + " " + prayer.clock;
+                    background: prayer.current ? Look.chosen : transparent;
+                    clicked => { root.close(); App.pick(4 - k); }
+                    Label { y: 10px; width: 100%; height: 24px; text: prayer.name; horizontal-alignment: center; font-size: root.width < 346px ? 13px : 15px; font-weight: 600; }
+                    Ring { x: (parent.width - 36px) / 2; y: 40px; width: 36px; weight: 2.7; part: prayer.part; done: prayer.done; }
+                    Label { y: 82px; width: 100%; height: 20px; text: prayer.clock; horizontal-alignment: center; font-size: 14px; color: Look.soft; }
+                }
+            }
+            Label { height: 48px; text: App.until-next; horizontal-alignment: center; font-size: 15px; color: Look.soft; }
+            HorizontalLayout {
+                spacing: 8px;
+                Tile { horizontal-stretch: 1; label: "الإعدادات"; icon: Shapes.sliders; clicked => { root.close(); App.sheet = "set"; } }
+                Tile { horizontal-stretch: 1; label: "اللوحة"; icon: Shapes.list; clicked => { root.close(); App.sheet = "panel"; } }
+                Tile { horizontal-stretch: 1; label: "السجل"; icon: Shapes.calendar; clicked => { root.close(); App.sheet = "log"; } }
+            }
+        }
+    }
+}
+
+export component Adhkar inherits Rectangle {
+    in property <length> safe-top;
+    in property <length> safe-bottom;
+    out property <bool> sideways: root.height <= 480px && root.width >= 520px;
+    out property <length> gap: max(26px, root.safe-bottom + 14px);
+    out property <length> dial-size: root.sideways ? clamp(root.height * 0.36, 104px, 150px) : clamp(root.height * 0.22, 118px, 176px);
+    // Long words leave less room for the counter.
+    out property <length> dial-small: root.sideways ? self.dial-size : clamp(root.height * 0.145, 92px, 124px);
+    out property <length> words-x: root.sideways ? 232px : 0px;
+    out property <length> words-y: root.safe-top + (App.arrived != "" && !root.sideways ? 112px : root.sideways ? 0px : 60px);
+    out property <length> words-width: min(root.width - root.words-x, 1024px);
+    private property <length> middle: root.sideways ? 116px : root.width / 2;
+    Finger { wide: root.width; }
+    Rectangle {
+        x: root.words-x + (root.width - root.words-x - root.words-width) / 2;
+        y: root.words-y;
+        width: root.words-width;
+        height: root.height - root.words-y - (root.sideways ? 0px : root.gap + (App.dial.long ? root.dial-small : root.dial-size) + 8px);
+        if App.offset > 0: Paper { x: (App.offset - 1) * root.width; width: 100%; height: 100%; page: App.next; opacity: clamp(App.offset * 1.25 - 0.13, 0, 1); }
+        if App.offset < 0: Paper { x: (App.offset + 1) * root.width; width: 100%; height: 100%; page: App.before; opacity: clamp(-App.offset * 1.25 - 0.13, 0, 1); }
+        Paper {
+            x: App.offset * root.width;
+            width: 100%; height: 100%;
+            page: App.here;
+            front: true;
+            opacity: clamp(1.12 - abs(App.offset) * 1.25, 0, 1);
+            wide: root.width;
+        }
+    }
+
+    // The counter, and a wave around it when one is finished.
+    for d[i] in [App.dial, App.dial-next, App.dial-before]: Beads {
+        private property <length> size: (d.long ? root.dial-small : root.dial-size) * (i == 0 && App.pressed ? 0.955 : 1);
+        private property <float> far: abs(App.offset);
+        animate size { duration: 160ms; easing: ease-out; }
+        width: self.size;
+        height: self.size;
+        x: root.middle - self.size / 2;
+        y: root.sideways ? (root.height - self.size) / 2 + 12px
+            : root.height - root.gap - (d.long ? root.dial-small : root.dial-size) / 2 - self.size / 2;
+        dial: d;
+        visible: d.shown && (i == 0 || (i == 1 && App.offset > 0) || (i == 2 && App.offset < 0));
+        opacity: i == 0 ? clamp(1 - self.far * 1.9, 0, 1) : clamp(self.far * 1.9 - 0.9, 0, 1);
+    }
+    wave := Rectangle {
+        private property <int> n: App.waves;
+        private property <float> k: 1;
+        private property <bool> hold;
+        changed n => { self.hold = true; self.k = 0; start.running = true; }
+        start := Timer { interval: 16ms; running: false; triggered => { self.running = false; wave.hold = false; wave.k = 1; } }
+        animate k { duration: wave.hold ? 0ms : 680ms; easing: ease-out; }
+        width: (App.dial.long ? root.dial-small : root.dial-size) * (0.87 + self.k * 0.55);
+        height: self.width;
+        x: root.middle - self.width / 2;
+        y: root.sideways ? (root.height - self.height) / 2 + 12px : root.height - root.gap - (App.dial.long ? root.dial-small : root.dial-size) / 2 - self.height / 2;
+        border-radius: self.width / 2;
+        border-width: 3px;
+        border-color: Look.accent;
+        opacity: 0.75 * (1 - self.k);
+    }
+    // For a screen reader and the keyboard: the whole stage is the button.
+    Rectangle {
+        x: root.middle - root.dial-size / 2;
+        y: root.height - root.gap - root.dial-size;
+        width: root.dial-size;
+        height: root.dial-size;
+        accessible-role: button;
+        accessible-label: (App.here.title != "" ? App.here.title : App.here.words) + "، " + App.dial.number + " " + App.dial.below;
+        accessible-action-default => { App.tap(); }
+        if App.here.kind == 5: TouchArea { clicked => { App.sheet = "log"; } }
+    }
+    Press {
+        private property <length> size: App.dial.long ? root.dial-small : root.dial-size;
+        x: root.sideways ? 134px : min(root.width - 52px - clamp(root.width * 0.046, 6px, 18px), root.width / 2 + 138px);
+        y: root.sideways ? root.height - 60px : root.height - root.gap - self.size / 2 - 26px;
+        width: 52px; height: 52px; border-radius: 26px;
+        label: "تراجع عن واحدة";
+        visible: App.can-undo;
+        clicked => { App.undo(); }
+        Icon { shape: Shapes.undo; tint: Look.soft; width: 26px; height: 26px; }
+    }
+    Press {
+        private property <length> size: App.dial.long ? root.dial-small : root.dial-size;
+        x: root.sideways ? 46px : max(clamp(root.width * 0.046, 6px, 18px), root.width / 2 - 190px);
+        y: root.sideways ? root.height - 60px : root.height - root.gap - self.size / 2 - 26px;
+        width: 52px; height: 52px; border-radius: 26px;
+        label: "التالي";
+        visible: App.can-next;
+        clicked => { App.turn(1); }
+        Icon { shape: Shapes.left; tint: Look.soft; width: 26px; height: 26px; }
+    }
+    if App.tip && !root.sideways: Label {
+        x: 16px;
+        y: root.height - root.gap - root.dial-size - 40px;
+        width: root.width - 32px;
+        height: 24px;
+        text: "المس الشاشة للعدّ، واسحبها للتنقل";
+        horizontal-alignment: center;
+        font-size: 15px;
+        color: Look.soft;
+    }
+
+    Press {
+        x: root.width - 56px;
+        y: root.safe-top + 12px;
+        width: 44px; height: 44px; border-radius: 22px;
+        label: "الصفحة الرئيسية";
+        clicked => { App.adhkar = false; }
+        Icon { shape: Shapes.right; }
+    }
+    Press {
+        x: root.middle - self.width / 2;
+        y: root.safe-top + 12px;
+        width: name.preferred-width + 60px;
+        height: 44px;
+        border-radius: 22px;
+        background: Look.glass;
+        border-width: 1px;
+        border-color: Look.edge;
+        label: App.prayer;
+        clicked => { App.card = true; }
+        name := Label { x: 17px; width: self.preferred-width; height: 100%; text: App.prayer; font-weight: 600; }
+        Ring { x: parent.width - 34px; y: 12px; part: App.read; done: App.prayer-done; }
+    }
+    if App.arrived != "": Pill {
+        x: root.middle - self.width / 2;
+        y: root.safe-top + 64px;
+        width: self.min-width;
+        strong: true;
+        label: App.arrived;
+        clicked => { App.go-now(); }
+    }
+}

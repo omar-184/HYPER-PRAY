@@ -1,0 +1,6 @@
+# The same bytes on every system: a test checks the text by its checksum.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ttf binary
+*.wav binary
+*.ico binary

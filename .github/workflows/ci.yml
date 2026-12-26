@@ -1,0 +1,189 @@
+name: CI
+
+on:
+  # A version tag such as v0.2.0 also publishes a release, which installed
+  # apps then update themselves to.
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: Core (fmt, clippy, tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libfontconfig1-dev libxkbcommon-dev > /dev/null
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+
+  key:
+    name: Signing key
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check that the key is there and is the app's own
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          [ -n "$KEYSTORE" ] || echo "::warning::ANDROID_KEYSTORE_BASE64 is missing: this run cannot publish"
+          [ -n "$PASSWORD" ] || echo "::warning::ANDROID_KEYSTORE_PASSWORD is missing: this run cannot publish"
+          [ -n "$KEYSTORE" ] && [ -n "$PASSWORD" ] || exit 0
+          printf '%s' "$KEYSTORE" > key.txt
+          base64 -d key.txt > key.p12 || { echo "::error::ANDROID_KEYSTORE_BASE64 is not whole"; exit 1; }
+          print="$(keytool -list -v -keystore key.p12 -storepass:env PASSWORD | sed -n 's/.*SHA256: //p' | head -1 | tr -d ':' | tr 'A-F' 'a-f')"
+          [ "$print" = "$(cat android/signer.sha256)" ] || { echo "::error::The password does not open the key, or it is another key"; exit 1; }
+          echo "the key is the app's own"
+
+  android:
+    name: Android app (${{ matrix.abi }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { abi: arm64-v8a, target: aarch64-linux-android }
+          - { abi: x86_64, target: x86_64-linux-android }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the toolchain and Android target
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          rustup target add ${{ matrix.target }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      # Slint's Skia needs a C++ runtime at least this new; the script says so
+      # if it is not.
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;30.0.16248370' > /dev/null
+      - name: Get the signing key, when the repository has it
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ]; then
+            echo "::warning::No signing key: this APK cannot update an installed app"
+            exit 0
+          fi
+          printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/hyper-pray.p12"
+          echo "HP_KEYSTORE=$RUNNER_TEMP/hyper-pray.p12" >> "$GITHUB_ENV"
+          echo "HP_KEYSTORE_PASSWORD=$PASSWORD" >> "$GITHUB_ENV"
+      - run: HP_ABI=${{ matrix.abi }} scripts/build-android.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hyper-pray-${{ matrix.abi }}
+          path: android/app/build/outputs/apk/release/*.apk
+
+  windows:
+    name: Windows app
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show active-toolchain || rustup toolchain install
+      - run: cargo test -p hp-core -p hp-sync -p hp-app --locked
+      # The C runtime inside the program: nothing else has to be installed.
+      - run: cargo build --release -p hp-app --locked
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+      - name: Open it and look
+        shell: pwsh
+        run: scripts/windows-check.ps1 target/release/hyper-pray.exe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hyper-pray-windows
+          path: |
+            target/release/hyper-pray.exe
+            out/windows-check
+
+  emulator:
+    name: The app, adhan and silence on Android ${{ matrix.android }}
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { android: 15, api: 35 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: hyper-pray-x86_64
+          path: apk
+      - name: Let the emulator use KVM
+        run: |
+          command -v convert > /dev/null || sudo apt-get install -y -qq imagemagick > /dev/null
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: scripts/android-check.sh apk/app-release.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-check-${{ matrix.api }}
+          path: out/android-check
+
+  release:
+    name: Publish the release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [core, key, android, windows, emulator]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: in
+      - name: Check the version and the signature
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "::error::The tag is $GITHUB_REF_NAME, the app is $version"; exit 1; }
+          signer="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          mkdir out
+          for abi in arm64-v8a:arm64 x86_64:x64; do
+            apk="in/hyper-pray-${abi%%:*}/app-release.apk"
+            "$signer" verify --print-certs "$apk" | grep -qi "$(cat android/signer.sha256)" \
+              || { echo "::error::Not signed with the app's own key: it could not update installed apps"; exit 1; }
+            cp "$apk" "out/HYPER-PRAY-$version-android-${abi#*:}.apk"
+          done
+          cp in/hyper-pray-windows/target/release/hyper-pray.exe "out/HYPER-PRAY-$version-windows-x64.exe"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="docs/releases/$GITHUB_REF_NAME.md"
+          title="HYPER-PRAY ${GITHUB_REF_NAME#v}"
+          # Started on GitHub's page, the release is there and has no files
+          # yet. As a pre-release, apps do not see it until this is done.
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" out/* --clobber
+            gh release edit "$GITHUB_REF_NAME" --title "$title" --notes-file "$notes" --draft=false --prerelease=false --latest
+            exit 0
+          fi
+          # Whole or not at all: apps ask for the latest one at any moment.
+          gh release create "$GITHUB_REF_NAME" out/* --draft --title "$title" --notes-file "$notes"
+          gh release edit "$GITHUB_REF_NAME" --draft=false --latest

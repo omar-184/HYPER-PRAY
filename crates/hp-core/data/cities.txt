@@ -1,0 +1,63 @@
+JO|Asia/Amman|jo|إربد,Irbid,32.534,35.81,1.119,-.85;عمّان,Amman,32.017,35.832,1.24,-.65;الزرقاء,Zarqa,32.017,35.832,1.24,-.65;السلط,Salt,32.017,35.832,1.24,-.65;مادبا,Madaba,32.017,35.832,1.24,-.65;جرش,Jerash,32.284,35.802,1.297,-.65;عجلون,Ajloun,32.284,35.802,1.297,-.65;المفرق,Mafraq,32.351,36.201,1.327,-.85;الأغوار الشمالية,Northern Valleys,32.608,35.604,.152,-.01;الأغوار الوسطى,Central Valleys,31.892,35.618,.155,.02;الضليل,Dhlail,32.135,36.141,.937,-.41;ذيبان,Dhiban,31.496,35.788,1.127,-.62;الكرك,Karak,31.17,35.7,1.357,-.19;الطفيلة,Tafilah,30.822,35.606,1.519,-.19;البتراء والشوبك,Petra,30.396,35.493,1.589,.01;معان,Maan,30.21,35.7315,1.257,-.01;العقبة,Aqaba,29.526,35.019,.84,0;الأزرق,Azraq,31.837,36.8155,.824,0;الرويشد,Ruwayshid,32.505,38.2005,.955,0;أم القطين,Umm al Quttayn,32.245,36.552,1.247,-1.06
+PS|Asia/Hebron|jo|القدس,Jerusalem,31.776,35.1825,1.082,-.5
+PS|Asia/Gaza|wl|غزة,Gaza,31.5,34.466
+PS|Asia/Hebron|wl|رام الله,Ramallah,31.9,35.204;نابلس,Nablus,32.221,35.261;الخليل,Hebron,31.529,35.094
+SA|Asia/Riyadh|sa|مكة المكرمة,Mecca,21.427,39.826;المدينة المنورة,Medina,24.469,39.614;الرياض,Riyadh,24.688,46.722;جدة,Jeddah,21.492,39.178;الدمام,Dammam,26.434,50.103;الطائف,Taif,21.27,40.416;تبوك,Tabuk,28.4,36.572;أبها,Abha,18.216,42.505;بريدة,Buraydah,26.326,43.975;حائل,Hail,27.522,41.691;جازان,Jizan,16.889,42.551;نجران,Najran,17.493,44.128;الهفوف,Hofuf,25.365,49.587;ينبع,Yanbu,24.09,38.064;الجبيل,Jubail,27.012,49.658;عرعر,Arar,30.975,41.038;سكاكا,Sakaka,29.97,40.206
+KW|Asia/Kuwait|kw|الكويت,Kuwait City,29.33,48.005
+BH|Asia/Bahrain|wl|المنامة,Manama,26.228,50.586
+QA|Asia/Qatar|qa|الدوحة,Doha,25.283,51.533
+AE|Asia/Dubai|ae|أبوظبي,Abu Dhabi,24.451,54.397;دبي,Dubai,25.077,55.309;الشارقة,Sharjah,25.337,55.412;العين,Al Ain,24.192,55.761;عجمان,Ajman,25.405,55.513;رأس الخيمة,Ras Al Khaimah,25.789,55.943;الفجيرة,Fujairah,25.116,56.341
+OM|Asia/Muscat|om|مسقط,Muscat,23.584,58.408;صلالة,Salalah,17.015,54.092;صحار,Sohar,24.347,56.709;نزوى,Nizwa,22.933,57.533
+YE|Asia/Aden|wl|صنعاء,Sanaa,15.355,44.207;عدن,Aden,12.779,45.037;تعز,Taiz,13.58,44.021
+IQ|Asia/Baghdad|wl|بغداد,Baghdad,33.341,44.401;البصرة,Basra,30.509,47.78;الموصل,Mosul,36.335,43.119;أربيل,Erbil,36.191,44.009;النجف,Najaf,32.026,44.346;كربلاء,Karbala,32.616,44.025;كركوك,Kirkuk,35.468,44.392;السليمانية,Sulaymaniyah,35.565,45.43
+SY|Asia/Damascus|wl|دمشق,Damascus,33.51,36.291;حلب,Aleppo,36.201,37.161;حمص,Homs,34.727,36.723;حماة,Hama,35.132,36.758;اللاذقية,Latakia,35.531,35.791;درعا,Daraa,32.619,36.102
+LB|Asia/Beirut|wl|بيروت,Beirut,33.889,35.494;طرابلس,Tripoli,34.437,35.835;صيدا,Sidon,33.563,35.369
+EG|Africa/Cairo|eg|القاهرة,Cairo,30.063,31.25;الإسكندرية,Alexandria,31.202,29.916;الجيزة,Giza,30.008,31.21;المنصورة,Mansoura,31.036,31.381;طنطا,Tanta,30.788,31.002;الزقازيق,Zagazig,30.588,31.502;بورسعيد,Port Said,31.265,32.302;السويس,Suez,29.974,32.527;الإسماعيلية,Ismailia,30.604,32.272;دمياط,Damietta,31.417,31.813;الفيوم,Faiyum,29.309,30.842;المنيا,Minya,28.11,30.75;أسيوط,Asyut,27.181,31.184;سوهاج,Sohag,26.557,31.695;الأقصر,Luxor,25.699,32.642;أسوان,Aswan,24.093,32.907;الغردقة,Hurghada,27.257,33.811;شرم الشيخ,Sharm El Sheikh,27.852,34.305
+SD|Africa/Khartoum|wl|الخرطوم,Khartoum,15.551,32.532;بورتسودان,Port Sudan,19.618,37.216
+LY|Africa/Tripoli|wl|طرابلس,Tripoli,32.875,13.187;بنغازي,Benghazi,32.115,20.069;مصراتة,Misrata,32.375,15.092
+TN|Africa/Tunis|tn|تونس,Tunis,36.819,10.166;صفاقس,Sfax,34.741,10.76;سوسة,Sousse,35.825,10.637
+DZ|Africa/Algiers|dz|الجزائر,Algiers,36.753,3.042;وهران,Oran,35.691,-.642;قسنطينة,Constantine,36.365,6.615;عنابة,Annaba,36.9,7.767
+MA|Africa/Casablanca|ma|الرباط,Rabat,34.013,-6.833;الدار البيضاء,Casablanca,33.588,-7.611;مراكش,Marrakesh,31.634,-7.999;فاس,Fez,34.033,-5;طنجة,Tangier,35.767,-5.8;أكادير,Agadir,30.42,-9.598
+MR|Africa/Nouakchott|wl|نواكشوط,Nouakchott,18.086,-15.975
+SO|Africa/Mogadishu|wl|مقديشو,Mogadishu,2.037,45.344
+DJ|Africa/Djibouti|wl|جيبوتي,Djibouti,11.589,43.145
+TR|Europe/Istanbul|tr|إسطنبول,Istanbul,41.014,28.95;أنقرة,Ankara,39.92,32.854;إزمير,Izmir,38.413,27.138;بورصة,Bursa,40.196,29.06;أنطاليا,Antalya,36.908,30.696;قونية,Konya,37.871,32.485;غازي عنتاب,Gaziantep,37.059,37.383;طرابزون,Trabzon,41.005,39.727
+IR|Asia/Tehran|ir|طهران,Tehran,35.694,51.422
+AF|Asia/Kabul|pk|كابل,Kabul,34.528,69.172
+PK|Asia/Karachi|pk|كراتشي,Karachi,24.861,67.01;لاهور,Lahore,31.558,74.351;إسلام آباد,Islamabad,33.722,73.043;بيشاور,Peshawar,34.008,71.579
+IN|Asia/Kolkata|pk|دلهي,Delhi,28.652,77.231;مومباي,Mumbai,19.073,72.883;حيدر آباد,Hyderabad,17.384,78.456
+BD|Asia/Dhaka|pk|دكا,Dhaka,23.71,90.407
+ID|Asia/Jakarta|id|جاكرتا,Jakarta,-6.215,106.845;سورابايا,Surabaya,-7.249,112.751
+MY|Asia/Kuala_Lumpur|wl|كوالالمبور,Kuala Lumpur,3.141,101.687
+SG|Asia/Singapore|wl|سنغافورة,Singapore,1.29,103.85
+UZ|Asia/Tashkent|wl|طشقند,Tashkent,41.265,69.216
+AZ|Asia/Baku|wl|باكو,Baku,40.378,49.892
+JP|Asia/Tokyo|wl|طوكيو,Tokyo,35.69,139.692
+CN|Asia/Shanghai|wl|بكين,Beijing,39.908,116.397
+GB|Europe/London|wl|لندن,London,51.509,-.126;برمنغهام,Birmingham,52.481,-1.9;مانشستر,Manchester,53.481,-2.237
+FR|Europe/Paris|wl|باريس,Paris,48.853,2.349;مرسيليا,Marseille,43.297,5.381;ليون,Lyon,45.748,4.847
+DE|Europe/Berlin|wl|برلين,Berlin,52.524,13.411;فرانكفورت,Frankfurt am Main,50.116,8.684;ميونخ,Munich,48.137,11.576;هامبورغ,Hamburg,53.575,10.015
+NL|Europe/Amsterdam|wl|أمستردام,Amsterdam,52.374,4.89
+BE|Europe/Brussels|wl|بروكسل,Brussels,50.85,4.349
+AT|Europe/Vienna|wl|فيينا,Vienna,48.208,16.372
+CH|Europe/Zurich|wl|زيورخ,Zurich,47.367,8.55;جنيف,Geneva,46.202,6.146
+IT|Europe/Rome|wl|روما,Rome,41.892,12.511;ميلانو,Milan,45.464,9.19
+ES|Europe/Madrid|wl|مدريد,Madrid,40.417,-3.703;برشلونة,Barcelona,41.389,2.159
+SE|Europe/Stockholm|wl|ستوكهولم,Stockholm,59.329,18.069
+NO|Europe/Oslo|wl|أوسلو,Oslo,59.913,10.746
+DK|Europe/Copenhagen|wl|كوبنهاغن,Copenhagen,55.676,12.566
+RU|Europe/Moscow|wl|موسكو,Moscow,55.752,37.616
+BA|Europe/Sarajevo|wl|سراييفو,Sarajevo,43.849,18.356
+US|America/New_York|na|نيويورك,New York City,40.714,-74.006;واشنطن,Washington,38.895,-77.036;ديترويت,Detroit,42.331,-83.046;أتلانتا,Atlanta,33.749,-84.388
+US|America/Chicago|na|شيكاغو,Chicago,41.85,-87.65;هيوستن,Houston,29.763,-95.363;دالاس,Dallas,32.783,-96.807
+US|America/Los_Angeles|na|لوس أنجلوس,Los Angeles,34.052,-118.244;سان فرانسيسكو,San Francisco,37.775,-122.419
+CA|America/Toronto|na|تورونتو,Toronto,43.7,-79.416;أوتاوا,Ottawa,45.411,-75.698;مونتريال,Montreal,45.509,-73.588
+CA|America/Edmonton|na|كالغاري,Calgary,51.05,-114.085
+CA|America/Vancouver|na|فانكوفر,Vancouver,49.25,-123.119
+AU|Australia/Sydney|wl|سيدني,Sydney,-33.868,151.207
+AU|Australia/Melbourne|wl|ملبورن,Melbourne,-37.814,144.963
+ZA|Africa/Johannesburg|wl|كيب تاون,Cape Town,-33.926,18.423;جوهانسبرغ,Johannesburg,-26.202,28.044
+KE|Africa/Nairobi|wl|نيروبي,Nairobi,-1.283,36.817
+NG|Africa/Lagos|wl|لاغوس,Lagos,6.454,3.395;أبوجا,Abuja,9.058,7.489
+SN|Africa/Dakar|wl|داكار,Dakar,14.694,-17.444
+ET|Africa/Addis_Ababa|wl|أديس أبابا,Addis Ababa,9.025,38.747
