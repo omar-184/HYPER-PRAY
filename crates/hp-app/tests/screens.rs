@@ -503,6 +503,28 @@ fn a_swipe_told_in_few_steps_still_turns() {
     }
 }
 
+/// The adhan can be ended from any screen, not only at home.
+#[test]
+fn what_is_due_is_shown_over_everything() {
+    use i_slint_backend_testing::ElementHandle;
+    let t = open("notice", (360, 640), |_| {});
+    t.hand.phone.set(false);
+    let a = t.app();
+    let banner =
+        || ElementHandle::find_by_accessible_label(&t.ui, "تجربة الأذان. اضغط هنا للإيقاف").count();
+    for sheet in ["", "set"] {
+        t.sheet(sheet);
+        a.set_adhkar(sheet.is_empty());
+        a.invoke_change("test".into(), 0, 0);
+        t.wait(100);
+        assert!(banner() > 0, "{sheet}");
+        t.shot(&format!("notice-{sheet}"));
+        a.invoke_notice_done();
+        t.wait(50);
+        assert_eq!(banner(), 0);
+    }
+}
+
 #[test]
 fn the_calendar_turns_and_shows_any_day() {
     let t = open("moon", (390, 844), |_| {});

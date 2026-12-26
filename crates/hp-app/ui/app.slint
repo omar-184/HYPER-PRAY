@@ -1,5 +1,6 @@
 import { Look, Sky } from "look.slint";
 import { App, Page } from "bridge.slint";
+import { Banner } from "parts.slint";
 import { Home } from "home.slint";
 import { Adhkar, DayCard, Ruler } from "adhkar.slint";
 import { SettingsSheet, CitySheet, PanelSheet, RecordSheet, BellsSheet, BellSheet, QiblaSheet, SyncSheet, MoonSheet } from "sheets.slint";
@@ -54,7 +55,7 @@ export component AppWindow inherits Window {
             if (e.text == Key.Backspace) { App.undo(); return accept; }
             reject
         }
-        Sky { read: App.read; stars: App.stars; }
+        Sky { read: App.read; stars: App.stars; pins: App.adhkar; }
         Home {
             visible: !App.adhkar;
             safe-top: root.top;
@@ -76,6 +77,15 @@ export component AppWindow inherits Window {
         CitySheet { shown: App.sheet == "city" || App.sheet == "city-set"; back: App.sheet == "city-set" ? "الإعدادات" : ""; safe-top: root.top; safe-bottom: root.low; go-back => { App.sheet = "set"; } close => { App.sheet = ""; } }
         BellSheet { shown: App.sheet == "bell"; back: "التذكير"; safe-top: root.top; safe-bottom: root.low; go-back => { App.sheet = "bells"; } close => { App.sheet = ""; } }
         SyncSheet { shown: App.sheet == "sync"; back: "الإعدادات"; safe-top: root.top; safe-bottom: root.low; go-back => { App.sheet = "set"; } close => { App.sheet = ""; } }
+
+        // What is due now, over whatever is open: a tap also ends the sound.
+        if App.notice != "": Banner {
+            x: (root.width - self.width) / 2;
+            width: min(root.width - 24px, 480px);
+            y: root.top + 54px;
+            label: App.notice;
+            clicked => { App.notice-done(); }
+        }
     }
     init => { keys.focus(); }
     property <string> sheet: App.sheet;

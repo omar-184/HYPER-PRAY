@@ -43,7 +43,7 @@ pub struct Home {
     pub until: i64,
     /// The Hijri date in words.
     pub hijri: String,
-    /// The day's six times.
+    /// The six times of the day the counter is in: after Isha, the next day's.
     pub rows: Vec<Row>,
     /// Degrees from true north to the qibla.
     pub qibla: f64,
@@ -125,7 +125,7 @@ pub fn at(settings: &Settings, now: i64) -> Home {
         hijri: words::hijri(hijri::of(today, settings.hijri)),
         rows: all
             .iter()
-            .filter(|m| m.day == today)
+            .filter(|m| m.day == shown.day)
             .map(|m| Row {
                 name: words::name(m.time, m.day),
                 clock: clock(m.at),

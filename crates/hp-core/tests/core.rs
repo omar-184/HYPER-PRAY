@@ -123,6 +123,19 @@ fn home_counts_up_for_half_an_hour_then_down() {
     assert_eq!(h.rows.iter().filter(|r| r.current).count(), 1);
 }
 
+/// The night counts down to a dawn that is on the list.
+#[test]
+fn after_isha_home_lists_the_day_of_the_next_fajr() {
+    let s = Settings::default();
+    let isha = times::of_day(cities::find("JO.Amman"), DAY, &[0; 5])[Time::Isha as usize];
+    let first = |h: &home::Home| h.rows.iter().position(|r| r.current);
+    // While it counts up from Isha, that day stays.
+    assert_eq!(first(&home::at(&s, isha + MIN)), Some(5));
+    let h = home::at(&s, isha + 30 * MIN);
+    assert_eq!((h.name, first(&h)), ("الفجر", Some(0)));
+    assert_eq!((h.rows.len(), h.rows[0].at), (6, h.at));
+}
+
 #[test]
 fn home_works_past_midnight_and_at_sunrise() {
     let s = Settings::default();

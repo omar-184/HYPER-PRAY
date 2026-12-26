@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use hp_core::plan::{self, Event};
 use hp_core::settings::{ADHAN, Call, Settings};
+use slint::winit_030::{WinitWindowAccessor, winit};
 use slint::{ComponentHandle, Timer, TimerMode};
 
 use crate::host::Host;
@@ -50,6 +51,14 @@ pub fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (ui, screens) = crate::open(dir.clone(), host.clone())?;
     let timer = Timer::default();
     let window = ui.as_weak();
+    let whole = ui.as_weak();
+    slint::spawn_local(async move {
+        if let Some(ui) = whole.upgrade()
+            && let Ok(window) = ui.window().winit_window().await
+        {
+            place(&window);
+        }
+    })?;
     if small {
         ui.show()?;
         ui.window().set_minimized(true);
@@ -76,6 +85,47 @@ pub fn main() -> Result<(), Box<dyn std::error::Error>> {
     });
     ui.run()?;
     Ok(())
+}
+
+/// Brings the window to where all of it can be seen: Windows opens it lower
+/// each time, and on a small screen its buttons were under the taskbar.
+fn place(window: &winit::window::Window) {
+    let Some(screen) = window.current_monitor() else {
+        return;
+    };
+    let (outer, inner) = (window.outer_size(), window.inner_size());
+    let bar = (TASKBAR * screen.scale_factor()) as u32;
+    let (at, tall) = fit(
+        (
+            screen.size().width,
+            screen.size().height.saturating_sub(bar),
+        ),
+        (outer.width, outer.height),
+    );
+    if tall < outer.height {
+        let frame = outer.height.saturating_sub(inner.height);
+        let _ = window.request_inner_size(winit::dpi::PhysicalSize::new(
+            inner.width,
+            tall.saturating_sub(frame),
+        ));
+    }
+    let from = screen.position();
+    window.set_outer_position(winit::dpi::PhysicalPosition::new(
+        from.x + at.0 as i32,
+        from.y + at.1 as i32,
+    ));
+}
+
+/// How tall the taskbar is, at most, on a screen that is not enlarged.
+const TASKBAR: f64 = 48.0;
+
+/// Where a window of this size goes in this room, and how tall it can be.
+fn fit(room: (u32, u32), window: (u32, u32)) -> ((u32, u32), u32) {
+    let tall = window.1.min(room.1);
+    (
+        (room.0.saturating_sub(window.0) / 2, (room.1 - tall) / 2),
+        tall,
+    )
 }
 
 /// What came due after `seen` and up to `now`.
@@ -204,6 +254,14 @@ mod tests {
         };
         assert_eq!(seconds(AZAN), 183);
         assert!(seconds(TONE) > 0);
+    }
+
+    #[test]
+    fn the_whole_window_is_on_the_screen() {
+        assert_eq!(fit((1024, 720), (416, 679)), ((304, 20), 679));
+        // Taller than the room: it starts at the top and is made shorter.
+        assert_eq!(fit((800, 552), (416, 679)), ((192, 0), 552));
+        assert_eq!(fit((300, 720), (416, 679)), ((0, 20), 679));
     }
 
     #[test]

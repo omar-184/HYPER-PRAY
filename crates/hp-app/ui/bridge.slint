@@ -171,6 +171,8 @@ export global App {
     // Reminders.
     in property <[Bell]> bells;
     in-out property <string> bell-name;
+    // It is on the list already, and can be removed.
+    in property <bool> bell-kept;
     in-out property <string> bell-problem;
     in property <[bool]> bell-times;
     in property <[bool]> bell-days;

@@ -11,8 +11,27 @@ function Check($ok, $what) {
   if ($ok) { "pass  $what" } else { "FAIL  $what"; $script:failed = $true }
 }
 
+# Whether all of the window is on the screen and above the taskbar.
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+public struct Edges { public int Left, Top, Right, Bottom; }
+public static class Win {
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr w, out Edges e);
+}
+"@
+function Whole($app) {
+  $app.Refresh()
+  $e = New-Object Edges
+  [Win]::GetWindowRect($app.MainWindowHandle, [ref]$e) | Out-Null
+  $room = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+  Write-Host "window $($e.Left),$($e.Top) to $($e.Right),$($e.Bottom) in $room"
+  # Windows counts an unseen edge of a few pixels as part of it.
+  $e.Top -ge $room.Top -and $e.Bottom -le $room.Bottom + 8 -and $e.Left -ge $room.Left - 8 -and $e.Right -le $room.Right + 8
+}
+
 function Shot($name) {
-  Add-Type -AssemblyName System.Windows.Forms, System.Drawing
   $area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
   $all = New-Object System.Drawing.Bitmap $area.Width, $area.Height
   [System.Drawing.Graphics]::FromImage($all).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
@@ -25,6 +44,7 @@ $app = Start-Process $exe -PassThru
 Start-Sleep 8
 Check (-not $app.HasExited) "the app stays open"
 Check ($app.MainWindowHandle -ne 0) "it has a window"
+Check (Whole $app) "all of the window can be seen"
 Shot "1-first"
 $second = Start-Process $exe -PassThru
 Start-Sleep 5

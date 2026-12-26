@@ -29,7 +29,7 @@ slint = { version = "1.19", features = ["backend-android-activity-06"] }
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 dirs = "6"
-slint = { version = "1.19", features = ["accessibility", "backend-winit", "renderer-femtovg", "renderer-software"] }
+slint = { version = "1.19", features = ["accessibility", "backend-winit", "renderer-femtovg", "renderer-software", "unstable-winit-030"] }
 
 [target.'cfg(windows)'.dependencies]
 rfd = "0.18"

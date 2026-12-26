@@ -1,5 +1,5 @@
 import { Look } from "look.slint";
-import { Label, Icon, Shapes, Press, Ring, Pill, Tile } from "parts.slint";
+import { Label, Icon, Shapes, Press, Ring, Tile, Banner } from "parts.slint";
 import { App } from "bridge.slint";
 
 export component Home inherits Rectangle {
@@ -107,25 +107,12 @@ export component Home inherits Rectangle {
         Tile { horizontal-stretch: 1; ground: Look.look == 0 ? #ffffff1f : Look.fill; label: "القبلة"; icon: Shapes.compass; clicked => { App.sheet = "qibla"; } }
     }
 
-    // What the adhan still needs, or what is due now.
-    if App.missing != "" || App.notice != "": Press {
+    // What the adhan still needs.
+    if App.missing != "" && App.notice == "": Banner {
         x: (root.width - self.width) / 2;
-        y: root.safe-top + 54px;
         width: min(root.width - 24px, 480px);
-        height: told.preferred-height + 24px;
-        border-radius: 20px;
-        background: Look.accent;
-        label: told.text;
-        clicked => { if (App.notice != "") { App.notice-done(); } else { App.allow(); } }
-        told := Text {
-            x: 16px;
-            width: parent.width - 32px;
-            text: App.notice != "" ? App.notice : App.missing;
-            color: Look.on-accent;
-            font-size: 16px;
-            font-weight: 600;
-            horizontal-alignment: center;
-            wrap: word-wrap;
-        }
+        y: root.safe-top + 54px;
+        label: App.missing;
+        clicked => { App.allow(); }
     }
 }

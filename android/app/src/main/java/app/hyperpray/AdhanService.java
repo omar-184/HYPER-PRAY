@@ -158,7 +158,8 @@ public final class AdhanService extends Service {
             Log.i(Core.TAG, "in a call: no sound");
             focus = null;
             next.release();
-            // Handled: the notice is enough.
+            // Handled: the notice is enough, and nothing goes on behind it.
+            handler.post(() -> finish(true));
             return true;
         }
         if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {

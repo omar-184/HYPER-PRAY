@@ -72,6 +72,8 @@ export component Pin inherits Rectangle {
 export component Sky inherits Rectangle {
     in property <float> read;
     in property <[Star]> stars;
+    // At home they would lie on the city and the buttons.
+    in property <bool> pins;
     private property <int> p: Look.prayer;
     background: Look.ground;
     clip: true;
@@ -109,7 +111,7 @@ export component Sky inherits Rectangle {
         animate opacity { duration: 1400ms; }
         background: Look.dark ? @linear-gradient(0deg, #2b2870 0%, #2b287000 100%) : @linear-gradient(0deg, #dedcfb 0%, #dedcfb00 100%);
     }
-    if Look.look == 2: Rectangle {
+    if Look.look == 2 && root.pins: Rectangle {
         Pin { x: 12px; y: 10px; }
         Pin { x: parent.width - 27px; y: 10px; }
         Pin { x: 12px; y: parent.height - 27px; }

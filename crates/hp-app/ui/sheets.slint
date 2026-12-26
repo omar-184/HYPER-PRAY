@@ -439,7 +439,7 @@ export component BellSheet inherits Sheet {
     if App.bell-problem != "": Caption { text: App.bell-problem; color: Look.warm; }
     Gap { height: 8px; }
     HorizontalLayout { Pill { horizontal-stretch: 1; label: "حفظ"; strong: true; clicked => { App.change("bell-save", 0, 0); } } }
-    Link { label: "حذف التذكير"; clicked => { App.change("bell-delete", 0, 0); } }
+    if App.bell-kept: Link { label: "حذف التذكير"; clicked => { App.change("bell-delete", 0, 0); } }
 }
 
 export component QiblaSheet inherits Sheet {

@@ -2315,7 +2315,7 @@ dependencies = [
 
 [[package]]
 name = "hp-android"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "hp-app",
  "hp-core",
@@ -2325,7 +2325,7 @@ dependencies = [
 
 [[package]]
 name = "hp-app"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "android_logger",
  "dirs",
@@ -2347,7 +2347,7 @@ dependencies = [
 
 [[package]]
 name = "hp-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "icu_calendar",
  "jiff",
@@ -2358,7 +2358,7 @@ dependencies = [
 
 [[package]]
 name = "hp-sync"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "getrandom 0.3.4",
  "hp-core",
@@ -5299,6 +5299,7 @@ dependencies = [
  "i-slint-backend-android-activity",
  "i-slint-backend-linuxkms",
  "i-slint-backend-selector",
+ "i-slint-backend-winit",
  "i-slint-common",
  "i-slint-core",
  "i-slint-core-macros",

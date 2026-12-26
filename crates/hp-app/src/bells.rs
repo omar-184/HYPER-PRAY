@@ -83,7 +83,7 @@ impl Screens {
     }
 
     pub(crate) fn bell_open(&self, which: i32) {
-        let name = {
+        let (name, kept) = {
             let mut s = self.state();
             let at = usize::try_from(which).ok();
             let bell = at.and_then(|k| s.set.reminders.get(k).cloned());
@@ -91,10 +91,11 @@ impl Screens {
                 at: at.filter(|_| bell.is_some()),
                 bell: bell.unwrap_or_default(),
             };
-            s.bell.bell.name.clone()
+            (s.bell.bell.name.clone(), s.bell.at.is_some())
         };
         self.app(|a| {
             a.set_bell_name(name.into());
+            a.set_bell_kept(kept);
             a.set_sheet("bell".into());
         });
         self.paint_bell();

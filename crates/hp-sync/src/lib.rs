@@ -402,13 +402,27 @@ pub fn sync_at(dir: &Path, to: &[SocketAddr]) -> io::Result<usize> {
         let Ok(there) = find(SYNC, &nonce, mark, to) else {
             continue;
         };
-        let mut stream = connect(there)?;
-        write(&mut stream, &[&[SYNC], &nonce[..], &mark].concat())?;
-        let mut line = Secure::ask(stream, key)?;
-        line.send(&serde_json::to_vec(&Marks::load(dir)?)?)?;
-        let theirs: Marks = serde_json::from_slice(&line.receive()?)?;
-        marks::update(dir, |m| m.merge(&theirs, now()))?;
-        met += 1;
+        // One that breaks off does not keep the others from being met.
+        if trade(dir, key, &nonce, &mark, there).is_ok() {
+            met += 1;
+        }
     }
     Ok(met)
+}
+
+/// Gives a paired device this one's marks and takes in its own.
+fn trade(
+    dir: &Path,
+    key: &Key,
+    nonce: &Nonce,
+    mark: &[u8; 16],
+    there: SocketAddr,
+) -> io::Result<()> {
+    let mut stream = connect(there)?;
+    write(&mut stream, &[&[SYNC], &nonce[..], mark].concat())?;
+    let mut line = Secure::ask(stream, key)?;
+    line.send(&serde_json::to_vec(&Marks::load(dir)?)?)?;
+    let theirs: Marks = serde_json::from_slice(&line.receive()?)?;
+    marks::update(dir, |m| m.merge(&theirs, now()))?;
+    Ok(())
 }

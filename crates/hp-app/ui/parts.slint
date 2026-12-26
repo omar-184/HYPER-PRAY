@@ -153,6 +153,23 @@ export component Tile inherits Press {
     }
 }
 
+// Something the person is told across the top; a tap answers it.
+export component Banner inherits Press {
+    height: told.preferred-height + 24px;
+    border-radius: 20px;
+    background: Look.accent;
+    told := Text {
+        x: 16px;
+        width: parent.width - 32px;
+        text: root.label;
+        color: Look.on-accent;
+        font-size: 16px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+}
+
 // Rows on a sheet.
 export component Cells inherits Rectangle {
     border-radius: 18px;
@@ -166,6 +183,8 @@ export component Cell inherits Rectangle {
     in property <string> value;
     in property <bool> opens;
     in property <bool> top;
+    // Where the title may begin, from the left.
+    in property <length> title-from: root.width / 2 - 16px;
     callback clicked;
     height: 54px;
     if !root.top: Rectangle { x: 0px; y: 0px; width: parent.width - 16px; height: 1px; background: Look.line; }
@@ -173,7 +192,7 @@ export component Cell inherits Rectangle {
         label: root.title + " " + root.value;
         clicked => { root.clicked(); }
     }
-    Label { x: root.width / 2 - 16px; width: root.width / 2; height: 100%; text: root.title; }
+    Label { x: root.title-from; width: root.width - 16px - self.x; height: 100%; text: root.title; overflow: elide; }
     if root.value != "": Label {
         x: root.opens ? 42px : 16px;
         width: root.width / 2 - 34px;
@@ -209,6 +228,7 @@ export component Switch inherits Press {
 export component SwitchCell inherits Cell {
     in property <bool> on;
     callback toggled;
+    title-from: 80px;
     Switch { x: 16px; y: 11px; label: root.title; checked: root.on; clicked => { root.toggled(); } }
 }
 

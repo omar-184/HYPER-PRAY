@@ -26,7 +26,7 @@ An offline prayer app in Rust for Android and Windows. Arabic only, right to lef
 
 **Times.** Calculated on the device from the city and its altitude. Each prayer can be moved by some minutes. The same rules and cities as the adhkar app, so the two never disagree.
 
-**Home.** The current prayer's sky, the next prayer and its counter. For 30 minutes after a prayer it counts up from the adhan and offers that prayer's adhkar; then it counts down.
+**Home.** The current prayer's sky, the next prayer and its counter. For 30 minutes after a prayer it counts up from the adhan and offers that prayer's adhkar; then it counts down. The list below is the day of the prayer counted to, so at night it is the next day's.
 
 **Adhan.** An alarm-clock alarm for each prayer, set again after a restart, a time change, a time-zone change or an update. Per prayer: adhan, short sound, notice only, or off. On Windows it sounds only while the app is running.
 
